@@ -122,3 +122,17 @@ test('HTTP auth: login rotates CSRF token and old token cannot log out the new s
   assert.equal(r.status, 403);
   assert.equal((await f.agent.get('/api/auth/me')).status, 200);
 });
+
+test('QA-02: anonymous bootstrap reuses cookies and sweep removes 25 abandoned sessions', async t => {
+  const f = await setup(t);
+  for (let i = 0; i < 25; i++) assert.equal((await request(f.server).get('/api/auth/me')).status, 401);
+  assert.equal(f.db.prepare('SELECT count(*) AS n FROM auth_sessions').get().n, 25);
+  await f.bootstrap(); await f.bootstrap();
+  assert.equal(f.db.prepare('SELECT count(*) AS n FROM auth_sessions').get().n, 26);
+  f.advance(7 * DAY);
+  assert.equal(f.store.pruneExpired(), 26);
+  assert.equal(f.db.prepare('SELECT count(*) AS n FROM auth_sessions').get().n, 0);
+  assert.equal((await f.bootstrap()).status, 401);
+  assert.equal((await f.register()).status, 201);
+  assert.equal((await f.login()).status, 200);
+});

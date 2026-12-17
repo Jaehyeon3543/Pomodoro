@@ -126,3 +126,9 @@ npm 최초 조회는 샌드박스 DNS EAI_AGAIN으로 실패했고, 승인된 �
 ## QA-01 검증 (2026-12-18)
 
 - `npm test` 실행에서 무이력 목표 생성→보관→DELETE 409/STATE_CONFLICT→목표 보존→재활성화→실제 삭제와, 이력 있는 보관 목표 반복 DELETE 거절을 확인했다. 전체 결과는 QA-02 검증 항목에 기록한다.
+
+## QA-02 회귀 검증 (2026-12-18)
+
+- `npm test`: **43개 통과, 실패/스킵 0**. QA-01 무이력 보관 삭제 거절과 QA-02 25개 미인증 세션 생성/쿠키 재사용/7일 후 일괄 정리/이후 정상 로그인 포함.
+- `node --test --test-isolation=none backend/tests/session-store.test.js`: **7개 통과**. 유휴/절대 만료 sweep, 유효 세션 보존, 폐기 표식 만료, 늦은 저장/활동의 세션 부활 거절.
+- `node --test --test-isolation=none backend/tests/server.test.js`: **2개 통과**. 별도 프로세스 시작 전에 준비한 만료 행이 기동 후 제거됨을 확인. 실제 1시간 대기는 하지 않았으며 주기 타이머는 코드로 연결하고 동일 prune 메서드를 주입 시계로 검증했다.

@@ -9,6 +9,8 @@ import { join } from 'node:path';
 import { randomBytes } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 
+import { openDatabase } from '../src/db/index.js';
+
 const root = fileURLToPath(new URL('../../', import.meta.url));
 
 test('server entrypoint: startup, HTTP auth bootstrap and graceful shutdown', { timeout: 15000 }, async () => {
@@ -16,6 +18,9 @@ test('server entrypoint: startup, HTTP auth bootstrap and graceful shutdown', { 
   const port = probe.address().port;
   await new Promise(resolve => probe.close(resolve));
   const dir = mkdtempSync(join(tmpdir(), 'pomodoro-server-'));
+  const fixtureDb = openDatabase(join(dir, 'app.sqlite'));
+  fixtureDb.prepare('INSERT INTO auth_sessions VALUES (?,?,?,?)').run('expired-bootstrap', '{}', 0, 1);
+  fixtureDb.close();
   const child = spawn(process.execPath, ['backend/src/server.js'], {
     cwd: root,
     env: { PATH: process.env.PATH, NODE_ENV: 'development', PORT: String(port), HOST: '127.0.0.1',
@@ -31,6 +36,9 @@ test('server entrypoint: startup, HTTP auth bootstrap and graceful shutdown', { 
       child.once('exit', code => reject(new Error(`Server exited before ready: ${code}`)));
     });
     await ready;
+    const inspectedDb = openDatabase(join(dir, 'app.sqlite'));
+    try { assert.equal(inspectedDb.prepare('SELECT 1 FROM auth_sessions WHERE sid=?').get('expired-bootstrap'), undefined); }
+    finally { inspectedDb.close(); }
     const r = await fetch(`http://127.0.0.1:${port}/api/auth/me`);
     assert.equal(r.status, 401);
     assert.equal((await r.json()).error.code, 'UNAUTHENTICATED');

@@ -75,3 +75,28 @@ test('store: authentication persists when a file database is reopened', async t 
   const f = fixture(t, path); f.at(2000);
   assert.equal((await f.get('persistent')).userId, 7);
 });
+
+test('QA-02: sweep removes unvisited expired sessions, preserves active ones and blocks late writes', async t => {
+  const f = fixture(t);
+  await f.set('anonymous', { csrfToken: 'token' });
+  await f.set('idle', { loginAt: 0, userId: 1 });
+  await f.set('absolute', { loginAt: 0, userId: 2 });
+  await f.set('active', { loginAt: 0, userId: 3 });
+  await f.destroy('old-revocation');
+  f.at(6 * DAY);
+  await f.touch('absolute', {});
+  await f.touch('active', {});
+  f.at(7 * DAY);
+  assert.equal(f.store.pruneExpired(), 2);
+  assert.ok(await f.get('active'));
+  await f.set('anonymous', { csrfToken: 'late' });
+  await f.touch('idle', {});
+  assert.equal(await f.get('anonymous'), null);
+  assert.equal(await f.get('idle'), null);
+  f.at(12 * DAY); await f.touch('absolute', {});
+  f.at(13 * DAY); await f.set('fresh', { loginAt: 13 * DAY, userId: 4 });
+  f.at(14 * DAY);
+  assert.equal(f.store.pruneExpired(), 2);
+  assert.ok(await f.get('fresh'));
+  assert.equal(f.db.prepare('SELECT 1 FROM revoked_sessions WHERE sid=?').get('old-revocation'), undefined);
+});

@@ -60,6 +60,20 @@ export class SQLiteStore extends session.Store {
     callback();
   }
 
+  pruneExpired() {
+    return this.db.transaction(() => {
+      const time = this.now();
+      this.db.prepare('DELETE FROM revoked_sessions WHERE expires_at<=?').run(time);
+      // Preserve revocation protection against in-flight set/touch calls after cleanup.
+      this.db.prepare(`INSERT INTO revoked_sessions(sid,expires_at)
+        SELECT sid, ? FROM auth_sessions WHERE absolute_expires<=? OR last_seen<=?
+        ON CONFLICT(sid) DO UPDATE SET expires_at=MAX(revoked_sessions.expires_at,excluded.expires_at)`)
+        .run(time + ABSOLUTE_TTL, time, time - IDLE_TTL);
+      return this.db.prepare('DELETE FROM auth_sessions WHERE absolute_expires<=? OR last_seen<=?')
+        .run(time, time - IDLE_TTL).changes;
+    }).immediate();
+  }
+
   revoke(sid, time) {
     this.db.transaction(() => {
       this.db.prepare('DELETE FROM auth_sessions WHERE sid=?').run(sid);
