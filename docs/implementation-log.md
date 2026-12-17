@@ -39,3 +39,10 @@
 
 - SESSION_SECRET 32바이트 이상 필수, 운영 APP_ORIGINS HTTPS 필수, 운영 쿠키 __Host 접두사, 명시적인 신뢰 프록시 IP/loopback 설정을 추가했다.
 - 개발 HTTP는 loopback 바인딩과 localhost 출처로 제한한다. DB 경로는 실행 작업 폴더와 무관하게 저장소 루트 기준으로 해석한다.
+
+## F-01 — Express 인증 API와 CSRF
+
+- 승인된 인증 4개 API를 연결했다. 성공/오류 JSON 계약을 유지하며 가입은 자동 로그인하지 않는다.
+- CSRF 전달은 별도 업무 API 추가 없이 GET /api/auth/me 응답의 X-CSRF-Token 헤더를 사용한다(미인증 401에서도 발급). 모든 인증 변경 요청은 세션 토큰과 허용 Origin을 함께 검사한다. CSRF 오류는 403 CSRF_INVALID이다.
+- 로그인 시 세션 ID/토큰 재발급 및 저장 완료를 확인한다. 세션 저장 실패 시 해당 세션을 폐기하고 500을 반환한다. 로그아웃은 영속 데이터 무효화와 쿠키 삭제를 수행한다.
+- Express 공통 JSON 오류, no-store, 서버 시각 헤더, Helmet/CSP, 운영 HTTP 거절, 빌드 존재 시 정적 서빙을 구성했다. Vue 미빌드 시 루트는 설명과 503을 반환한다.
