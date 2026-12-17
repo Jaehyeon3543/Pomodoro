@@ -13,8 +13,8 @@ function credentials(body, registering) {
     fail(400, 'VALIDATION_ERROR', '아이디는 영문, 숫자, 밑줄 4~20자로 입력해 주세요.');
   }
   if (typeof body.password !== 'string' || !body.password.isWellFormed() ||
-      [...body.password].length < 15 || [...body.password].length > 128) {
-    fail(400, 'VALIDATION_ERROR', '비밀번호는 15~128자로 입력해 주세요.');
+      [...body.password].length < 8 || [...body.password].length > 128) {
+    fail(400, 'VALIDATION_ERROR', '비밀번호는 8~128자로 입력해 주세요.');
   }
   if (registering && body.password !== body.passwordConfirm) {
     fail(400, 'VALIDATION_ERROR', '비밀번호 확인이 일치하지 않습니다.');

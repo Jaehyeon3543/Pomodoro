@@ -116,3 +116,9 @@ npm 최초 조회는 샌드박스 DNS EAI_AGAIN으로 실패했고, 승인된 �
 - `node --env-file-if-exists=.env --input-type=module` heredoc 실행으로 계정 목록을 조회: 생성 전 빈 배열.
 - 같은 실행 방식에서 계정별 임의 비밀번호를 생성하고 기존 `backend/src/db/seed.js`를 spawnSync로 실행: 4회 모두 종료 0.
 - createAuthService.login으로 demo01~demo04 각각 인증 성공 및 DB의 사용자별 COMPLETED 수 12 확인. 진행 세션 생성 옵션은 0. 비밀번호를 문서에 기록하지 않았다.
+
+## 비밀번호 8자 정책 및 계정 교체 확인
+
+- `node --test --test-isolation=none backend/tests/auth-service.test.js`: 7개 통과. Unicode 코드 포인트 경계를 7/8/128/129로 변경하여 확인.
+- `npm run build -w frontend -- --logLevel error`: 종료 0.
+- `node --env-file-if-exists=.env --input-type=module` heredoc: 기존 시연 계정 삭제 및 4개 신규 계정 생성 후 createAuthService.login으로 모두 인증 성공 확인. 각 목표 4개/완료 12개, 기존 계정 부재, PRAGMA foreign_key_check 빈 배열 확인. 비밀번호/DB는 Git 미포함.

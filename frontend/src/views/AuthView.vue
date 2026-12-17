@@ -10,7 +10,7 @@ function toggle() { signup.value = !signup.value; password.value = ''; passwordC
 function submit() {
   localError.value = '';
   if (!/^[a-zA-Z0-9_]{4,20}$/.test(username.value)) { localError.value = '아이디는 영문, 숫자, 밑줄 4~20자로 입력해 주세요.'; return; }
-  if ([...password.value].length < 15 || [...password.value].length > 128) { localError.value = '비밀번호는 15~128자로 입력해 주세요.'; return; }
+  if ([...password.value].length < 8 || [...password.value].length > 128) { localError.value = '비밀번호는 8~128자로 입력해 주세요.'; return; }
   if (signup.value && password.value !== passwordConfirm.value) { localError.value = '비밀번호 확인이 일치하지 않습니다.'; return; }
   emit('submit', { signup: signup.value, username: username.value, password: password.value, passwordConfirm: passwordConfirm.value }, () => {
     password.value = ''; passwordConfirm.value = ''; signup.value = false;
@@ -23,7 +23,7 @@ function submit() {
     <p class="muted">{{ signup ? '나만의 학습 공간을 만들어 보세요.' : '지난 학습에 이어, 나만의 속도로 시작해요.' }}</p>
     <form class="form-stack" :aria-busy="props.busy" @submit.prevent="submit" novalidate>
       <label>사용자 아이디<input v-model="username" name="username" autocomplete="username" :disabled="busy" placeholder="아이디를 입력해 주세요" required /><small v-if="signup">영문, 숫자, 밑줄 4~20자</small></label>
-      <label>비밀번호<input v-model="password" name="password" type="password" :autocomplete="signup ? 'new-password' : 'current-password'" :disabled="busy" placeholder="비밀번호를 입력해 주세요" required /><small v-if="signup">15~128자 · 공백도 비밀번호에 포함됩니다.</small></label>
+      <label>비밀번호<input v-model="password" name="password" type="password" :autocomplete="signup ? 'new-password' : 'current-password'" :disabled="busy" placeholder="비밀번호를 입력해 주세요" required /><small v-if="signup">8~128자 · 공백도 비밀번호에 포함됩니다.</small></label>
       <label v-if="signup">비밀번호 확인<input v-model="passwordConfirm" name="confirm" type="password" autocomplete="new-password" :disabled="busy" placeholder="비밀번호를 한 번 더 입력해 주세요" required /></label>
       <p v-if="localError || error" class="alert" role="alert">{{ localError || error }}</p>
       <p v-if="notice" class="notice" role="status">{{ notice }}</p>

@@ -12,7 +12,7 @@ if (!username || !password) {
 } else {
   const db = openDatabase(databasePath());
   try {
-    if (!/^[a-zA-Z0-9_]{4,20}$/.test(username) || !password.isWellFormed() || [...password].length < 15 || [...password].length > 128) throw new Error('Invalid demo credentials');
+    if (!/^[a-zA-Z0-9_]{4,20}$/.test(username) || !password.isWellFormed() || [...password].length < 8 || [...password].length > 128) throw new Error('Invalid demo credentials');
     if (db.prepare('SELECT 1 FROM users WHERE username=?').get(username)) throw new Error('Account already exists; no data was changed');
     const time = Date.now(), hash = await argon2.hash(password, HASH_OPTIONS);
     db.transaction(() => {

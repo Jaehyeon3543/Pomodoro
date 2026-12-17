@@ -30,10 +30,10 @@ test('auth service: case-insensitive duplicate registration and login', async t 
   assert.deepEqual(await auth.login({ username: 'LEARNER', password }), { id: 1, username: 'Learner' });
 });
 
-test('auth service: Unicode password limits 14/15/128/129 count code points', async t => {
+test('auth service: Unicode password limits 7/8/128/129 count code points', async t => {
   const { auth } = await fixture(t);
-  for (const count of [14, 129]) await rejects(auth.register(input('bad_' + count, '🔒'.repeat(count))), 400, 'VALIDATION_ERROR');
-  for (const count of [15, 128]) {
+  for (const count of [7, 129]) await rejects(auth.register(input('bad_' + count, '🔒'.repeat(count))), 400, 'VALIDATION_ERROR');
+  for (const count of [8, 128]) {
     const body = input('good_' + count, '🔒'.repeat(count));
     await auth.register(body);
     assert.equal((await auth.login({ username: body.username, password: body.password })).username, body.username);
