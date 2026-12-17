@@ -122,3 +122,7 @@ npm 최초 조회는 샌드박스 DNS EAI_AGAIN으로 실패했고, 승인된 �
 - `node --test --test-isolation=none backend/tests/auth-service.test.js`: 7개 통과. Unicode 코드 포인트 경계를 7/8/128/129로 변경하여 확인.
 - `npm run build -w frontend -- --logLevel error`: 종료 0.
 - `node --env-file-if-exists=.env --input-type=module` heredoc: 기존 시연 계정 삭제 및 4개 신규 계정 생성 후 createAuthService.login으로 모두 인증 성공 확인. 각 목표 4개/완료 12개, 기존 계정 부재, PRAGMA foreign_key_check 빈 배열 확인. 비밀번호/DB는 Git 미포함.
+
+## QA-01 검증 (2026-12-18)
+
+- `npm test` 실행에서 무이력 목표 생성→보관→DELETE 409/STATE_CONFLICT→목표 보존→재활성화→실제 삭제와, 이력 있는 보관 목표 반복 DELETE 거절을 확인했다. 전체 결과는 QA-02 검증 항목에 기록한다.

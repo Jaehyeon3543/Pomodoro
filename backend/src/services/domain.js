@@ -28,7 +28,7 @@ export function domain(db, now) {
           db.prepare("UPDATE goals SET status='ACTIVE',updated_at=? WHERE id=?").run(t,gid);
           return {id:gid,status:'ACTIVE'};
         }
-        if(action==='archive') active(g);
+        active(g);
         expire(uid,t);
         if(db.prepare("SELECT 1 FROM focus_sessions WHERE goal_id=? AND status='IN_PROGRESS'").get(gid)) fail(409,'STATE_CONFLICT','진행 중인 집중을 완료하거나 취소해 주세요.');
         if(action==='delete' && !db.prepare('SELECT 1 FROM focus_sessions WHERE goal_id=?').get(gid)) {

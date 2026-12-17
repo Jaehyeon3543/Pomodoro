@@ -22,7 +22,7 @@ test('P0 core: goal → explicit completion → note → re-login/context, archi
   assert.equal((await f.agent.get(`/api/goals/${g}/context`)).body.data.latestCompletedSession.note.content, '다음 문제 풀기');
   assert.equal((await f.agent.get('/api/summary')).body.data.completedSessionCount, 1);
   assert.equal((await f.send('delete', `/api/goals/${g}`)).body.data.result, 'ARCHIVED');
-  assert.equal((await f.send('delete', `/api/goals/${g}`)).body.data.result, 'ARCHIVED');
+  assert.equal((await f.send('delete', `/api/goals/${g}`)).body.error.code, 'STATE_CONFLICT');
   assert.equal((await f.send('patch', `/api/goals/${g}`, { title: 'changed' })).status, 409);
   assert.equal((await f.send('post', '/api/focus-sessions', { goalId: g })).status, 409);
   assert.equal((await f.send('put', `/api/focus-sessions/${s}/note`, { content: '' })).status, 409);
@@ -102,4 +102,16 @@ test('P0 concurrency and rollback: start, complete, archive compete atomically',
   assert.equal(f.db.prepare('SELECT status FROM focus_sessions WHERE id=?').get(old).status, 'IN_PROGRESS');
   f.db.exec('DROP TRIGGER fail_start'); await start(f, g2);
   assert.equal(f.db.prepare('SELECT status FROM focus_sessions WHERE id=?').get(old).status, 'EXPIRED');
+});
+
+
+test('QA-01: archived goal without history rejects DELETE until reactivated', async t => {
+  const f = await learner(t), g = await goal(f);
+  assert.equal((await f.send('post', `/api/goals/${g}/archive`)).status, 200);
+  const rejected = await f.send('delete', `/api/goals/${g}`);
+  assert.equal(rejected.status, 409);
+  assert.equal(rejected.body.error.code, 'STATE_CONFLICT');
+  assert.equal((await f.agent.get(`/api/goals/${g}`)).body.data.status, 'ARCHIVED');
+  assert.equal((await f.send('post', `/api/goals/${g}/reactivate`)).status, 200);
+  assert.equal((await f.send('delete', `/api/goals/${g}`)).body.data.result, 'DELETED');
 });
