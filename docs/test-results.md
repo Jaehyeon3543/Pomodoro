@@ -143,3 +143,10 @@ npm 최초 조회는 샌드박스 DNS EAI_AGAIN으로 실패했고, 승인된 �
 | `git diff --check` | 통과 |
 
 테스트 컨테이너는 localhost 임시 포트와 별도 무작위 이름 볼륨 사용. 종료 시 생성한 테스트 컨테이너/볼륨만 정리했다. Docker local HTTP 검증이며 운영 HTTPS 프록시/인증서/JCloud/Compose 전체 운영 기동을 확인한 것은 아니다. 과거 Docker 데몬 연결 실패 기록은 당시 결과로 보존하고 본 항목으로 최신 상태를 정정한다.
+
+## 메뉴 라우팅 검증 (2026-12-18)
+
+- `npm run build -w frontend -- --logLevel error`: 종료 0.
+- `CHROMIUM_PATH=/home/wogus3543/.cache/ms-playwright/chromium-1148/chrome-linux/chrome npm run test:browser`: 종료 0.
+- 기존 가입→목표→집중 복원/완료→메모→재로그인/모바일 기록 검증에 추가: 대시보드→목표→기록 후 뒤로가기 2회/앞으로가기, /goals 새로고침, 보관 탭 쿼리 새로고침, /history?goalId=3 직접 접속/필터 복원, 로그아웃 후 /focus 직접 접속 및 로그인 경로 유지, 집중 시작 후 메뉴 이동/뒤로가기/새로고침에서 진행 세션 유지. JS/콘솔 오류·가로 넘침 없음.
+- 검증은 빌드 결과를 Express가 제공하는 Chromium 환경, 격리 메모리 DB/주입 시계를 사용했다. 제품 로컬 계정/DB는 변경하지 않았다. 이번 UI 수정에 백엔드 전체 테스트는 재실행하지 않았다.

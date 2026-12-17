@@ -129,3 +129,11 @@
 - `docker compose -p pomodoro-qa build app` 성공. Node 24.21.0 이미지에서 npm ci, SQLite/Argon2id native 로딩 및 Vue 빌드 통과.
 - scripts/docker-smoke.mjs는 무작위 이름/포트/시크릿과 전용 볼륨을 사용하는 재현 스크립트다. Vue 정적 응답, 가입/로그인, 목표 생성, 컨테이너 삭제/재생성 후 기존 쿠키 인증 및 목표 데이터 유지, 보관 목표 DELETE 거절을 확인했다. 사용한 컨테이너/볼륨은 finally에서 정리했다. 실제 로컬 DB/계정은 사용하지 않았다.
 - README의 과거 Docker 연결 실패/미검증 상태를 갱신했다. 실제 외부 TLS/JCloud는 계속 미실행이다. docs/report/는 변경하지 않았다.
+
+## 메뉴 브라우저 방문 기록 연결 (2026-12-18)
+
+- 사용자 신고: 내부 view ref만 변경하여 메뉴 이동이 브라우저 방문 기록에 남지 않고 뒤로가기 시 사이트를 이탈했다.
+- Vue Router 4.6.5(Vue ^3.5 호환)를 명시 버전으로 추가했다. router.js의 createWebHistory와 App.vue의 route 기반 화면 선택으로 /, /goals, /history, /focus를 연결했다. main.js는 라우터 초기 준비 후 앱을 마운트한다.
+- 목표 상태와 기록 필터를 query로 저장하여 새로고침/탐색 시 유지한다. 메뉴 이동은 router.push, 중복 목적지는 새 기록을 추가하지 않는다. 미로그인 직접 접속 시 기존 인증 화면을 보여주며 로그인 후 요청 경로를 유지한다. 잘못된 경로는 /로 이동한다.
+- 공유 집중 상태는 App.vue에 유지하고 라우트 변경으로 세션을 취소/초기화하지 않는다. 라우트 변경 시 모달/안내를 닫고 본문에 포커스를 이동하며 스크롤 복원을 적용한다.
+- 서버의 기존 SPA fallback으로 깊은 경로의 정적 서빙을 확인했다. 백엔드 API/DB 변경 없음. docs/report/ 수정 없음.

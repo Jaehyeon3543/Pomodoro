@@ -1,5 +1,6 @@
 <script setup>
-import { ref, computed, onMounted, onBeforeUnmount } from 'vue';
+import { ref, computed, watch, nextTick, onMounted, onBeforeUnmount } from 'vue';
+import { useRoute, useRouter } from 'vue-router';
 import AuthView from './views/AuthView.vue';
 import HistoryView from './views/HistoryView.vue';
 import BrandMark from './components/BrandMark.vue';
@@ -17,7 +18,17 @@ import { api, serverNow, formatDay, formatTime } from './services/api.js';
 
 const user = ref(null), loading = ref(true), busy = ref(false), error = ref(''), notice = ref('');
 const goals = ref([]), contexts = ref({}), summary = ref(null), session = ref(null), selectedId = ref(null);
-const view = ref('home'), tab = ref('ACTIVE'), historyGoal = ref(''), revision = ref(0);
+const route = useRoute(), router = useRouter();
+const view = computed(() => route.name);
+const tab = computed({
+  get: () => route.query.status === 'ARCHIVED' ? 'ARCHIVED' : 'ACTIVE',
+  set: status => router.push({ name: 'goals', query: status === 'ARCHIVED' ? { status } : {} }),
+});
+const historyGoal = computed({
+  get: () => typeof route.query.goalId === 'string' && /^[1-9]\d*$/.test(route.query.goalId) && Number.isSafeInteger(Number(route.query.goalId)) ? Number(route.query.goalId) : '',
+  set: goalId => router.push({ name: 'history', query: goalId ? { goalId: String(goalId) } : {} }),
+});
+const revision = ref(0);
 const modal = ref(null), formText = ref(''), modalError = ref(''), now = ref(serverNow());
 const heading = ref(null);
 let ticker, poller, lastExpiredId, refreshTicket = 0;
@@ -59,7 +70,7 @@ async function authenticate(payload, clearForm) {
       clearForm(); notice.value = '가입했습니다. 같은 아이디와 비밀번호로 로그인해 주세요.';
     } else {
       const result = await api('/auth/login', { method: 'POST', body: { username: payload.username, password: payload.password } });
-      user.value = result.user; clearForm(); view.value = 'home'; await refresh();
+      user.value = result.user; clearForm(); await refresh();
     }
   } catch(e) { handleError(e); }
   finally { busy.value = false; }
@@ -79,8 +90,15 @@ async function perform(work, message, success = () => {}) {
     if (e.code === 'CSRF_INVALID') { try { await api('/auth/me'); } catch { /* next login refreshes token */ } }
   } finally { busy.value = false; }
 }
-function go(next) { view.value = next; notice.value = ''; window.scrollTo({ top: 0 }); requestAnimationFrame(() => heading.value?.focus()); }
-function showHistory(goal) { historyGoal.value = goal?.id || ''; go('history'); }
+function go(next, query = {}) { return router.push({ name: next, query }); }
+function showHistory(goal) { return go('history', goal?.id ? { goalId: String(goal.id) } : {}); }
+watch(() => route.fullPath, async () => {
+  notice.value = '';
+  modal.value = null;
+  modalError.value = '';
+  await nextTick();
+  heading.value?.focus({ preventScroll: true });
+});
 function select(goal, focus = false) {
   if (busy.value || goal.status !== 'ACTIVE' || (session.value && session.value.goalId !== goal.id)) return;
   selectedId.value = goal.id;
@@ -163,7 +181,7 @@ onBeforeUnmount(() => { clearInterval(ticker); clearInterval(poller); document.r
           <section class="panel goal-list"><div class="section-heading"><h2><AppIcon name="target" /> 학습 목표</h2><button class="add-button" :disabled="busy" @click="open({ type: 'goal' })"><AppIcon name="plus" :size="16" />추가</button></div><p class="muted">{{ session ? '집중하는 동안 목표는 바꿀 수 없어요.' : '집중할 목표를 선택해 주세요.' }}</p>
             <div v-if="activeGoals.length" class="goal-stack"><GoalCard v-for="g in activeGoals" :key="g.id" :goal="g" :context="contexts[g.id]" compact :selected="currentGoal?.id === g.id" :locked="busy || !!session && session.goalId !== g.id" @select="select" @manage="manage" /></div>
             <EmptyState v-else icon="target" title="아직 학습 목표가 없어요" copy="집중하고 싶은 과목이나 주제를 추가해 보세요." />
-            <button class="archive-link" @click="tab = 'ARCHIVED'; go('goals')"><AppIcon name="archive" :size="17" />보관된 목표 <span class="count">{{ archivedGoals.length }}</span><AppIcon name="chevron" :size="16" /></button>
+            <button class="archive-link" @click="go('goals', { status: 'ARCHIVED' })"><AppIcon name="archive" :size="17" />보관된 목표 <span class="count">{{ archivedGoals.length }}</span><AppIcon name="chevron" :size="16" /></button>
           </section>
           <FocusTimer class="dashboard-timer" :goal="currentGoal" :session="session" :now="now" :busy="busy" @start="start" @cancel="open({ type: 'cancel' })" @complete="finish('complete')" @expand="go('focus')" />
           <div class="dashboard-aside"><ReturnContext :goal="currentGoal" :context="currentContext" @history="showHistory" @note="record => open({ type: 'note', record })" /><SummaryCard :summary="summary" /></div>
