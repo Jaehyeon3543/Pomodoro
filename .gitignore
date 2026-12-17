@@ -1,0 +1,14 @@
+node_modules/
+frontend/dist/
+.env
+.env.*
+!.env.example
+data/
+*.sqlite*
+*.db*
+*.pem
+*.key
+coverage/
+artifacts/
+# Windows download metadata
+*:Zone.Identifier

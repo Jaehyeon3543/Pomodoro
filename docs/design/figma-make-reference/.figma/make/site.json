@@ -1,0 +1,10 @@
+{
+  "description": "대학생과 자기주도 학습자가 학습 목표를 관리하고 25분 집중 세션과 다음 할 일 메모로 학습 기록을 이어가며 쉽게 다시 시작하도록 돕습니다.",
+  "robots": {
+    "index": false
+  },
+  "accessibility": {
+    "addBypassLinks": false,
+    "ignoreReducedMotion": false
+  }
+}

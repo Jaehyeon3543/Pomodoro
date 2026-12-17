@@ -1,0 +1,190 @@
+@import url('https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Noto+Sans+KR:wght@400;500;600;700;800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600;700&family=Noto+Serif+KR:wght@600;700;800&display=swap');
+@import 'tailwindcss';
+
+@theme {
+  --font-sans: 'Noto Sans KR', sans-serif;
+  --font-display: 'Manrope', 'Noto Sans KR', sans-serif;
+  --font-heading: 'Noto Sans KR', sans-serif;
+  --color-canvas: #f7f9f6;
+  --color-ink: #25382e;
+  --color-muted: #576b60;
+  --color-line: #e1e9e2;
+  --color-brand: #32664f;
+  --color-mint: #eaf3ec;
+  --color-danger: #a73838;
+  --radius-panel: 22px;
+  --shadow-panel: 0 3px 12px #203b2906;
+  --color-logo: #34684f;
+  --color-brand-hover: #27543f;
+  --color-selected: #f0f7ef;
+  --color-selected-line: #91b8a0;
+  --color-note: #faf7ee;
+  --color-note-line: #eee8d8;
+  --color-note-ink: #6d5833;
+  --color-dial: #f3f8f2;
+  --color-dial-face: #fbfdfa;
+  --color-dial-track: #e0ece1;
+  --color-dial-tick: #8fab98;
+  --color-dial-progress: #73a389;
+  --color-hero-ink: #25382e;
+  --color-hero-caption: #576b60;
+  --color-hero-line: #dfeadf;
+  --background-image-hero: linear-gradient(105deg,#eaf3e9,#eef5ed 57%,#e2efe4);
+  --background-image-timer: radial-gradient(ellipse at 50% 45%,#eff6ee 0%,white 68%);
+  --radius-hero: 24px;
+  --radius-goal: 15px;
+}
+
+@layer base {
+  html {
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  [data-theme='paper'] {
+    --color-canvas: #f5f0e6;
+    --color-ink: #332a21;
+    --color-muted: #65594c;
+    --color-line: #d8cbb9;
+    --color-brand: #83472f;
+    --color-brand-hover: #693722;
+    --color-logo: #83472f;
+    --color-mint: #f2e6d7;
+    --color-selected: #faf0e4;
+    --color-selected-line: #bf9a80;
+    --color-note: #f6eedc;
+    --color-note-line: #e4d2ad;
+    --color-note-ink: #624a2b;
+    --color-dial: #f7efe1;
+    --color-dial-face: #fffaf1;
+    --color-dial-track: #e7d8c4;
+    --color-dial-tick: #9c8269;
+    --color-dial-progress: #93593f;
+    --color-dial-minor: #c4b09b;
+    --color-dial-edge: #e7d8c4;
+    --color-dial-dot: #83472f;
+    --color-hero-ink: #3c2b20;
+    --color-hero-caption: #655345;
+    --color-hero-line: #d7c5ab;
+    --background-image-hero: linear-gradient(100deg,#f3e7d4,#efe0c8);
+    --background-image-timer: none;
+    --font-heading: 'Noto Serif KR', serif;
+    --font-display: 'Noto Serif KR', serif;
+    --radius-hero: 5px;
+    --radius-panel: 7px;
+    --radius-goal: 5px;
+    --radius-xl: 6px;
+    --shadow-panel: 0 2px 0 #59412512;
+  }
+
+  [data-theme='blueprint'] {
+    --color-canvas: #edf1f7;
+    --color-ink: #1c2a41;
+    --color-muted: #465a73;
+    --color-line: #cbd6e5;
+    --color-brand: #244d98;
+    --color-brand-hover: #193875;
+    --color-logo: #244d98;
+    --color-mint: #e3ebfb;
+    --color-selected: #ecf2ff;
+    --color-selected-line: #8fa7ce;
+    --color-note: #eef2fa;
+    --color-note-line: #ccd8ec;
+    --color-note-ink: #314e7e;
+    --color-dial: #edf3fd;
+    --color-dial-face: #f9fbff;
+    --color-dial-track: #d7e2f5;
+    --color-dial-tick: #8199bd;
+    --color-dial-progress: #4069a8;
+    --color-dial-minor: #a7bad7;
+    --color-dial-edge: #d7e2f5;
+    --color-dial-dot: #244d98;
+    --color-hero-ink: #192e50;
+    --color-hero-caption: #394f71;
+    --color-hero-line: #bbcbe7;
+    --background-image-hero: linear-gradient(90deg,#edf3fd,#dbe7fa);
+    --background-image-timer: none;
+    --font-display: 'IBM Plex Mono', monospace;
+    --radius-hero: 4px;
+    --radius-panel: 4px;
+    --radius-goal: 3px;
+    --radius-xl: 4px;
+    --shadow-panel: 0 2px 0 #49608825;
+  }
+
+  [data-theme='dusk'] {
+    --color-canvas: #f3eff2;
+    --color-ink: #302534;
+    --color-muted: #624f63;
+    --color-line: #e3d6e1;
+    --color-brand: #753d67;
+    --color-brand-hover: #5a2c50;
+    --color-logo: #753d67;
+    --color-mint: #f0e3ee;
+    --color-selected: #f8edf5;
+    --color-selected-line: #c69dbd;
+    --color-note: #f7edf0;
+    --color-note-line: #e8d3de;
+    --color-note-ink: #6c415d;
+    --color-dial: #f6edf4;
+    --color-dial-face: #fdf9fc;
+    --color-dial-track: #ead8e6;
+    --color-dial-tick: #aa87a4;
+    --color-dial-progress: #a05d92;
+    --color-dial-minor: #c9acc2;
+    --color-dial-edge: #ead8e6;
+    --color-dial-dot: #753d67;
+    --color-hero-ink: #fff7fc;
+    --color-hero-caption: #f2dfee;
+    --color-hero-line: #553552;
+    --background-image-hero: linear-gradient(105deg,#3e293f,#603952);
+    --background-image-timer: radial-gradient(ellipse at 50% 45%,#f5eaf4 0%,white 72%);
+    --font-heading: 'Noto Serif KR', serif;
+    --radius-hero: 17px;
+    --radius-panel: 15px;
+    --radius-goal: 11px;
+    --shadow-panel: 0 3px 10px #56324d09;
+  }
+
+  [data-theme='original'] {
+    --color-canvas: #f7f9f6;
+    --color-line: #e1e9e2;
+    --color-selected: #f0f7ef;
+    --color-selected-line: #91b8a0;
+    --color-note: #faf7ee;
+    --color-note-line: #eee8d8;
+    --color-dial: #f3f8f2;
+    --color-dial-progress: #73a389;
+    --color-hero-ink: #25382e;
+    --color-hero-line: #dfeadf;
+    --background-image-hero: linear-gradient(105deg,#eaf3e9,#eef5ed 57%,#e2efe4);
+    --radius-hero: 24px;
+    --radius-panel: 22px;
+    --radius-goal: 15px;
+  }
+
+  body {
+    @apply bg-canvas text-ink font-sans;
+  }
+
+  button:enabled, summary {
+    cursor: pointer;
+  }
+
+  :where(a, button, input, select, textarea, summary, [role='button'], [role='tab']):focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      scroll-behavior: auto !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
