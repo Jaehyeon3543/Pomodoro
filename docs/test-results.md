@@ -157,3 +157,9 @@ npm 최초 조회는 샌드박스 DNS EAI_AGAIN으로 실패했고, 승인된 �
 - `ssh -o BatchMode=yes -o ConnectTimeout=12 -o IdentitiesOnly=yes -i /home/wogus3543/.ssh/LeeJaeHyeon.pem jcloud-pomodoro ...`: 읽기 전용 OS/CPU/IP/메모리/디스크/포트/명령 존재 점검 성공. docker ps는 직접 접근 권한 거절 후 sudo -n docker ps -a로 재확인: 컨테이너 없음. sudo -n docker info 성공, sudo -n ufw status는 inactive.
 - `docker compose -f compose.yaml -f deploy/compose.jcloud-check.yaml config --quiet`: 로컬 구문 검사 종료0. 서버에서 Compose up/build는 실행하지 않았다.
 - 개인 키 본문, .env, 쿠키 원문은 조회/출력하지 않았다. 웹 기능/DB 코드 변경이 없어 npm test는 재실행하지 않았다. 외부 HTTP/HTTPS 응답 검증은 배포 승인 이후 수행한다.
+
+## UX-1 복귀 화면 기본 목표 검증 (2026-12-18)
+
+- `npm run build -w frontend -- --logLevel error`: 종료 0.
+- `CHROMIUM_PATH=… npm run test:browser`: 종료 0. scripts/browser-smoke.mjs에 회귀 단계 추가 — 완료·메모가 있는 목표 이후 이력 없는 새 목표를 추가(새 목표 선택 시 목표별 빈 상태 문구 확인) → 로그아웃/재로그인 → 클릭 없이 맥락 패널에 마지막으로 공부한 목표와 메모가 표시되고 새로고침 후에도 유지됨을 확인. 수정 전 동작(최근 생성 목표 선택)에서는 이 단계가 실패한다.
+- 격리 메모리 DB·주입 시계 사용. 백엔드 미변경으로 npm test는 재실행하지 않았다.

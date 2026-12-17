@@ -146,3 +146,11 @@
 - deploy/compose.jcloud-check.yaml은 외부44153→VM3000 확인 시 명시적으로 VM IP에 포트를 공개한다. production의 HTTPS 거절을 유지하여 HTTP400 도달 확인만 제공하며 로그인용 HTTP 예외는 추가하지 않았다. 실제 서버에서 사용하지 않았다.
 - 공유 도메인 인증서/개인 키 사용 권한과 JCloud TLS 제공 여부는 확인되지 않았다. 외부80/443 없는 포워딩만으로 ACME 자동 발급을 가정하지 않는다. TLS 방식 확정 전 프록시 패키지/서비스는 설치하지 않았다.
 - 실제 SSH 배포, git push, 파일 복사, 컨테이너/방화벽 변경은 사용자 승인 대기다. docs/report/는 수정하지 않았다.
+
+## UX-1 — 복귀 화면의 기본 목표 선택 (2026-12-18)
+
+- 문제(UX 평가): 재로그인·새로고침 시 대시보드가 가장 최근에 **생성한** 활성 목표를 기본 선택하여, 실제로 공부한 목표의 "다음에 할 일" 대신 "아직 완료한 학습이 없어요"를 보여 줬다. 누적 집중 횟수와 모순되어 F-06 맥락 복원 목적을 약화했다.
+- frontend/src/App.vue: refresh()에서 선택 목표가 유효한 ACTIVE 목표가 아니면 이미 받아 온 목표별 context의 latestCompletedSession.completedAt이 가장 최근인 ACTIVE 목표(lastStudiedGoal)를 선택한다. 완료 이력이 없으면 기존처럼 목록 첫 ACTIVE 목표로 대체한다. 진행 중 세션의 목표 우선 규칙은 유지한다.
+- 로그아웃과 401 처리 시 selectedId를 초기화하여 같은 페이지에서 재로그인해도 이전 선택이 남지 않는다.
+- frontend/src/components/ReturnContext.vue: 선택 목표에 완료 기록이 없을 때 "이 목표는 아직 완료한 집중이 없어요"와 목표명을 표시해 전체 기록이 없는 것으로 오해하지 않게 했다. 목표가 하나도 없을 때의 문구는 별도로 둔다.
+- API/DB/백엔드 변경 없음. 추가 요청 없음(기존 refresh의 /goals/:id/context 결과 재사용).

@@ -14,5 +14,6 @@ defineEmits(['history', 'note']);
     <button v-if="goal.status === 'ACTIVE'" class="text-button" @click="$emit('note', context.latestCompletedSession)"><AppIcon name="edit" :size="16" />메모 {{ context.latestCompletedSession.note ? '수정' : '작성' }}</button>
     <button class="text-button wide spread" @click="$emit('history', goal)">이전 학습 기록 보기 <AppIcon name="arrow" :size="17" /></button>
   </template>
-  <EmptyState v-else title="아직 완료한 학습이 없어요" copy="첫 집중을 완료하면 여기에 다음에 할 일이 보여요." />
+  <EmptyState v-else-if="goal" title="이 목표는 아직 완료한 집중이 없어요" :copy="`'${goal.title}'에서 첫 집중을 완료하면 여기에 다음에 할 일이 보여요.`" />
+  <EmptyState v-else title="아직 완료한 학습이 없어요" copy="학습 목표를 추가하고 첫 집중을 완료하면 여기에 다음에 할 일이 보여요." />
 </section></template>

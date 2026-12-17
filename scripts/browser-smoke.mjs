@@ -56,13 +56,21 @@ try {
   await page.getByText('다음에는 이진 탐색 트리 삭제 연산 구현하기', { exact: true }).waitFor();
   await page.screenshot({ path: 'artifacts/dashboard-desktop.png', fullPage: true });
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
+  // A newer goal without history must not hide the last studied goal on return.
+  await page.getByRole('button', { name: '추가', exact: true }).click();
+  await page.getByLabel('목표명').fill('운영체제');
+  await page.getByRole('button', { name: '저장', exact: true }).click();
+  await page.getByRole('dialog').waitFor({ state: 'hidden' });
+  await page.getByText('이 목표는 아직 완료한 집중이 없어요', { exact: true }).waitFor();
   await page.getByRole('button', { name: '로그아웃', exact: true }).click();
   await page.getByLabel('사용자 아이디').fill('BrowserUser');
   await page.getByLabel('비밀번호', { exact: true }).fill(password);
   await page.getByRole('button', { name: '로그인', exact: true }).click();
-  // Goal selection is not persisted: select the goal with this latest note.
-  await page.getByRole('button', { name: /UX 디자인 개론.*선택한 목표|UX 디자인 개론.*이전 학습 이어가기/ }).click();
-  await page.getByText('다음에는 이진 탐색 트리 삭제 연산 구현하기', { exact: true }).waitFor();
+  // Return default: the most recently completed ACTIVE goal is selected without a click.
+  await page.locator('.context-panel').getByText('다음에는 이진 탐색 트리 삭제 연산 구현하기', { exact: true }).waitFor();
+  await page.locator('.context-panel').getByText('UX 디자인 개론', { exact: true }).waitFor();
+  await page.reload();
+  await page.locator('.context-panel').getByText('다음에는 이진 탐색 트리 삭제 연산 구현하기', { exact: true }).waitFor();
   await page.getByRole('button', { name: '타이머 크게 보기' }).click();
   await page.getByRole('button', { name: '집중 시작', exact: true }).click();
   await page.getByRole('button', { name: '집중 취소', exact: true }).click();
@@ -120,5 +128,5 @@ try {
   await page.reload();
   await page.getByRole('button', { name: '집중 취소', exact: true }).waitFor();
   assert.deepEqual(errors, []);
-  console.log('Browser smoke PASS: signup/login, goals, start/reload/complete/note, relogin return, cancel, mobile/history, back/forward/deep links/filter reload/focus recovery; no JS errors or horizontal overflow.');
+  console.log('Browser smoke PASS: signup/login, goals, start/reload/complete/note, relogin/reload return to last studied goal, cancel, mobile/history, back/forward/deep links/filter reload/focus recovery; no JS errors or horizontal overflow.');
 } finally { await browser.close(); await new Promise(resolve => server.close(resolve)); db.close(); }

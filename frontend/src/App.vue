@@ -41,8 +41,14 @@ const nav = [{ view: 'home', icon: 'grid', label: '대시보드' }, { view: 'goa
 function handleError(e) {
   error.value = e.message;
   if (e.status === 401) {
-    user.value = null; session.value = null; goals.value = []; contexts.value = {}; summary.value = null; modal.value = null; refreshTicket++;
+    user.value = null; session.value = null; goals.value = []; contexts.value = {}; summary.value = null; selectedId.value = null; modal.value = null; refreshTicket++;
   }
+}
+// Return default: the ACTIVE goal studied most recently, so its next-step note is shown first.
+function lastStudiedGoal(list, ctx) {
+  const active = list.filter(g => g.status === 'ACTIVE');
+  const at = g => Date.parse(ctx[g.id]?.latestCompletedSession?.completedAt || '') || 0;
+  return active.reduce((best, g) => at(g) > at(best) ? g : best, active[0]);
 }
 async function refresh() {
   const ticket = ++refreshTicket;
@@ -51,7 +57,7 @@ async function refresh() {
   const entries = await Promise.all(newGoals.map(async g => [g.id, await api(`/goals/${g.id}/context`)]));
   if (ticket !== refreshTicket || !user.value) return;
   goals.value = newGoals; summary.value = newSummary; contexts.value = Object.fromEntries(entries); session.value = current.session;
-  if (!newGoals.some(g => g.id === selectedId.value && g.status === 'ACTIVE')) selectedId.value = newGoals.find(g => g.status === 'ACTIVE')?.id || null;
+  if (!newGoals.some(g => g.id === selectedId.value && g.status === 'ACTIVE')) selectedId.value = lastStudiedGoal(newGoals, contexts.value)?.id || null;
   if (current.session) selectedId.value = current.session.goalId;
   if (previous && !current.session && serverNow() >= Date.parse(previous.expiresAt)) notice.value = '완료 기한이 지났습니다. 이전 기록은 남아 있으며 새 집중을 시작할 수 있어요.';
   now.value = serverNow(); revision.value++;
@@ -148,7 +154,7 @@ function saveNote(remove = false) {
   const id = modal.value.record.id;
   perform(() => api(`/focus-sessions/${id}/note`, { method: 'PUT', body: { content } }), content.trim() ? '다음에 할 일을 저장했습니다.' : '메모를 삭제했습니다.', () => { modal.value = null; });
 }
-function logout() { perform(() => api('/auth/logout', { method: 'POST' }), '', () => { user.value = null; goals.value = []; session.value = null; contexts.value = {}; summary.value = null; modal.value = null; }); }
+function logout() { perform(() => api('/auth/logout', { method: 'POST' }), '', () => { user.value = null; goals.value = []; session.value = null; contexts.value = {}; summary.value = null; selectedId.value = null; modal.value = null; }); }
 function onVisibility() { if (!document.hidden) resync(); }
 onMounted(async () => {
   try { user.value = await api('/auth/me'); await refresh(); }
