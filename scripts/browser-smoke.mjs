@@ -32,10 +32,10 @@ try {
   await page.getByLabel('비밀번호', { exact: false }).first().fill(password);
   await page.getByLabel('비밀번호 확인').fill(password);
   await page.getByRole('button', { name: '회원가입', exact: true }).click();
-  await page.getByText('가입했습니다. 같은 아이디와 비밀번호로 로그인해 주세요.').waitFor();
-  await page.getByLabel('비밀번호', { exact: true }).fill(password);
-  await page.getByRole('button', { name: '로그인', exact: true }).click();
+  // Signup signs the user in directly.
   await page.getByRole('heading', { name: 'BrowserUser님, 다시 이어서 시작해요.' }).waitFor();
+  await page.getByText('가입을 마쳤어요. 집중하고 싶은 첫 학습 목표를 추가해 보세요.', { exact: true }).waitFor();
+  assert.equal(await page.getByRole('button', { name: /최신 상태 확인/ }).count(), 0);
   for (const title of ['자료구조', '영어 회화', 'UX 디자인 개론']) {
     await page.getByRole('button', { name: '추가', exact: true }).click();
     await page.getByLabel('목표명').fill(title);
@@ -119,6 +119,8 @@ try {
   assert.equal(await page.locator('select').inputValue(), '3');
   await page.getByRole('button', { name: '로그아웃', exact: true }).click();
   await page.goto(base + '/focus');
+  await page.getByLabel('사용자 아이디').waitFor();
+  assert.equal(await page.getByText(/로그인 유지 시간이 지나/).count(), 0, 'explicit logout is not an expiry');
   await page.getByLabel('사용자 아이디').fill('BrowserUser');
   await page.getByLabel('비밀번호', { exact: true }).fill(password);
   await page.getByRole('button', { name: '로그인', exact: true }).click();
@@ -141,6 +143,10 @@ try {
   await page.getByRole('button', { name: '집중 시작', exact: true }).waitFor();
   await page.waitForTimeout(500);
   assert.equal(await page.locator('.notice').count(), 0);
+  // Idle timeout (7 days) on reopen is explained on the login screen.
+  time += 8 * 86400000;
+  await page.reload();
+  await page.getByText('로그인 유지 시간이 지나 로그아웃되었어요. 다시 로그인하면 이어서 학습할 수 있어요.', { exact: true }).waitFor();
   assert.deepEqual(errors, []);
-  console.log('Browser smoke PASS: signup/login, goals, start/reload/title+deadline/complete/note, relogin/reload return to last studied goal, cancel, mobile/history with cancel reason, back/forward/deep links/filter reload/focus recovery, one-time expiry notice on reopen; no JS errors or horizontal overflow.');
+  console.log('Browser smoke PASS: signup auto-login/no footer refresh, goals, start/reload/title+deadline/complete/note, relogin/reload return to last studied goal, cancel, mobile/history with cancel reason, back/forward/deep links/filter reload/focus recovery, one-time expiry notice on reopen, idle-logout notice; no JS errors or horizontal overflow.');
 } finally { await browser.close(); await new Promise(resolve => server.close(resolve)); db.close(); }

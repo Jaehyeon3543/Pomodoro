@@ -58,9 +58,15 @@ watch(() => session.value ? `${session.value.id}:${focusPhase.value}` : '', (nex
 });
 const nav = [{ view: 'home', icon: 'grid', label: '대시보드' }, { view: 'goals', icon: 'target', label: '학습 목표' }, { view: 'history', icon: 'history', label: '학습 기록' }];
 
+// Remembers that this browser was signed in, so a later 401 on open can be
+// explained as an expired login rather than shown as a blank login form.
+const SIGNED_IN = 'pomodoro.signedIn';
+function rememberSignedIn(on) { try { on ? localStorage.setItem(SIGNED_IN, '1') : localStorage.removeItem(SIGNED_IN); } catch { /* storage optional */ } }
+function wasSignedIn() { try { return localStorage.getItem(SIGNED_IN) === '1'; } catch { return false; } }
 function handleError(e) {
   error.value = e.message;
   if (e.status === 401) {
+    rememberSignedIn(false);
     user.value = null; session.value = null; goals.value = []; contexts.value = {}; summary.value = null; selectedId.value = null; modal.value = null; refreshTicket++;
   }
 }
@@ -108,11 +114,17 @@ async function authenticate(payload, clearForm) {
     try { await api('/auth/me'); } catch(e) { if (e.status !== 401) throw e; }
     if (payload.signup) {
       await api('/auth/register', { method: 'POST', body: { username: payload.username, password: payload.password, passwordConfirm: payload.passwordConfirm } });
-      clearForm(); notice.value = '가입했습니다. 같은 아이디와 비밀번호로 로그인해 주세요.';
-    } else {
-      const result = await api('/auth/login', { method: 'POST', body: { username: payload.username, password: payload.password } });
-      user.value = result.user; clearForm(); await refresh(); await announceMissedExpiry();
     }
+    let result;
+    try { result = await api('/auth/login', { method: 'POST', body: { username: payload.username, password: payload.password } }); }
+    catch(e) {
+      // Account exists even if the automatic sign-in after signup fails.
+      if (payload.signup) { clearForm(); notice.value = '가입했습니다. 같은 아이디와 비밀번호로 로그인해 주세요.'; return; }
+      throw e;
+    }
+    user.value = result.user; rememberSignedIn(true); clearForm();
+    if (payload.signup) notice.value = '가입을 마쳤어요. 집중하고 싶은 첫 학습 목표를 추가해 보세요.';
+    await refresh(); await announceMissedExpiry();
   } catch(e) { handleError(e); }
   finally { busy.value = false; }
 }
@@ -190,11 +202,14 @@ function saveNote(remove = false) {
   const id = modal.value.record.id;
   perform(() => api(`/focus-sessions/${id}/note`, { method: 'PUT', body: { content } }), content.trim() ? '다음에 할 일을 저장했습니다.' : '메모를 삭제했습니다.', () => { modal.value = null; });
 }
-function logout() { perform(() => api('/auth/logout', { method: 'POST' }), '', () => { user.value = null; goals.value = []; session.value = null; contexts.value = {}; summary.value = null; selectedId.value = null; modal.value = null; }); }
+function logout() { perform(() => api('/auth/logout', { method: 'POST' }), '', () => { rememberSignedIn(false); user.value = null; goals.value = []; session.value = null; contexts.value = {}; summary.value = null; selectedId.value = null; modal.value = null; }); }
 function onVisibility() { if (!document.hidden) resync(); }
 onMounted(async () => {
-  try { user.value = await api('/auth/me'); await refresh(); await announceMissedExpiry(); }
-  catch(e) { if (e.status !== 401) handleError(e); }
+  try { user.value = await api('/auth/me'); rememberSignedIn(true); await refresh(); await announceMissedExpiry(); }
+  catch(e) {
+    if (e.status !== 401) handleError(e);
+    else if (wasSignedIn()) { rememberSignedIn(false); notice.value = '로그인 유지 시간이 지나 로그아웃되었어요. 다시 로그인하면 이어서 학습할 수 있어요.'; }
+  }
   finally { loading.value = false; }
   ticker = setInterval(() => {
     now.value = serverNow();
@@ -238,7 +253,7 @@ onBeforeUnmount(() => { clearInterval(ticker); clearInterval(poller); document.r
       </template>
       <HistoryView v-else-if="view === 'history'" :goals="goals" :contexts="contexts" :goal-id="historyGoal" :revision="revision" :busy="busy" @filter="historyGoal = $event" @note="record => open({ type: 'note', record })" @error="handleError" />
       <div v-else class="focus-page"><button class="text-button back-link" @click="go('home')"><AppIcon name="arrow" :size="17" />대시보드로 돌아가기</button><h1 class="sr-only">집중 화면</h1><FocusTimer full :goal="currentGoal" :session="session" :now="now" :busy="busy" @start="start" @cancel="open({ type: 'cancel' })" @complete="finish('complete')" /></div>
-      <footer><p>이음 <span>·</span> 나의 속도로 이어가는 학습</p><button class="text-button" :disabled="busy" @click="perform(refresh, '최신 상태를 확인했습니다.')">최신 상태 확인 <AppIcon name="history" :size="16" /></button></footer>
+      <footer><p>이음 <span>·</span> 나의 속도로 이어가는 학습</p></footer>
     </main>
     <AppDialog v-if="modal" :title="modal.type === 'goal' ? modal.goal ? '목표 이름 수정' : '새 학습 목표' : modal.type === 'manage' ? '학습 목표 관리' : modal.type === 'cancel' ? '집중을 취소할까요?' : modal.completed ? '집중을 완료했어요' : '다음에 할 일'" :busy="busy" @close="modal = null">
       <template v-if="modal.type === 'goal'"><p class="muted">과목이나 집중하고 싶은 주제를 적어 주세요.</p><form class="form-stack" @submit.prevent="saveGoal"><label>목표명<input v-model="formText" autofocus :disabled="busy" placeholder="예: 운영체제 중간고사 준비" /></label><small class="align-right">{{ [...formText.trim()].length }}/100자</small><p v-if="modalError" class="alert" role="alert">{{ modalError }}</p><div class="actions"><AppButton variant="secondary" :disabled="busy" @click="modal = null">취소</AppButton><AppButton type="submit" :disabled="busy">저장</AppButton></div></form></template>
