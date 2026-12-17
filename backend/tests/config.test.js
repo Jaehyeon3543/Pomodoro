@@ -32,3 +32,23 @@ test('config: local Docker HTTP exception cannot be enabled in production', () =
   assert.equal(loadConfig({ ...base, HOST: '0.0.0.0', DEV_CONTAINER_HTTP: '1' }).host, '0.0.0.0');
   assert.throws(() => loadConfig({ ...base, NODE_ENV: 'production', DEV_CONTAINER_HTTP: '1', APP_ORIGINS: 'https://example.test' }));
 });
+
+test('config: explicit HTTP deployment is production-only, single HTTP origin, no proxy trust', () => {
+  const http = { ...base, NODE_ENV: 'production', HTTP_DEPLOYMENT: '1', APP_ORIGINS: 'http://s.example.test:44153' };
+  const c = loadConfig(http);
+  assert.equal(c.production, true); assert.equal(c.httpDeployment, true); assert.equal(c.secure, false);
+  assert.equal(c.trustProxy, false); assert.equal(c.cookieName, 'pomodoro-44153.sid');
+  assert.equal(loadConfig({ ...http, APP_ORIGINS: 'http://s.example.test' }).cookieName, 'pomodoro-80.sid');
+  for (const values of [
+    { NODE_ENV: 'development' }, { NODE_ENV: 'test' },
+    { TRUST_PROXY: 'loopback' }, { TRUST_PROXY: '172.17.0.1' },
+    { APP_ORIGINS: 'https://s.example.test:34153' },
+    { APP_ORIGINS: 'http://s.example.test:44153,http://other.example.test' },
+    { APP_ORIGINS: 'http://s.example.test:44153/' },
+    { DEV_CONTAINER_HTTP: '1' },
+  ]) assert.throws(() => loadConfig({ ...http, ...values }));
+  // Without the flag production still demands HTTPS.
+  assert.throws(() => loadConfig({ ...http, HTTP_DEPLOYMENT: '' }));
+  const secure = loadConfig({ ...base, NODE_ENV: 'production', APP_ORIGINS: 'https://s.example.test' });
+  assert.equal(secure.secure, true); assert.equal(secure.httpDeployment, false);
+});

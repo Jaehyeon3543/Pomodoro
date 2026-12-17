@@ -16,16 +16,18 @@ export async function createApp({ config, db = openDatabase(config.dbPath), now 
   app.disable('x-powered-by');
   app.set('trust proxy', config.trustProxy);
   app.use(helmet({
-    strictTransportSecurity: config.production ? undefined : false,
+    strictTransportSecurity: config.secure ? undefined : false,
+    // Browsers ignore COOP on untrustworthy (public HTTP) origins and log an error for every page.
+    crossOriginOpenerPolicy: config.httpDeployment ? false : undefined,
     contentSecurityPolicy: { directives: {
       defaultSrc: ["'self'"], scriptSrc: ["'self'"],
       styleSrc: ["'self'"], fontSrc: ["'self'"], imgSrc: ["'self'", 'data:'],
       objectSrc: ["'none'"], frameAncestors: ["'none'"],
-      upgradeInsecureRequests: config.production ? [] : null,
+      upgradeInsecureRequests: config.secure ? [] : null,
     } },
   }));
   app.use((req, res, next) => {
-    if (config.production && !req.secure) return next(new ApiError(400, 'HTTPS_REQUIRED', 'HTTPS 연결이 필요합니다.'));
+    if (config.secure && !req.secure) return next(new ApiError(400, 'HTTPS_REQUIRED', 'HTTPS 연결이 필요합니다.'));
     next();
   });
   app.use('/api', (req, res, next) => {
@@ -38,7 +40,7 @@ export async function createApp({ config, db = openDatabase(config.dbPath), now 
   app.use('/api', session({
     name: config.cookieName, secret: config.secret, store,
     resave: false, saveUninitialized: false, rolling: true,
-    cookie: { httpOnly: true, sameSite: 'lax', secure: config.production, path: '/', maxAge: IDLE_TTL },
+    cookie: { httpOnly: true, sameSite: 'lax', secure: config.secure, path: '/', maxAge: IDLE_TTL },
   }));
   const auth = await createAuthService(db, now);
   app.use('/api/auth', authRoutes({ auth, now, config }));

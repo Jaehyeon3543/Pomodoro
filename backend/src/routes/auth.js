@@ -41,7 +41,7 @@ export function authRoutes({ auth, now, config }) {
   router.post('/logout', authenticated, csrf, async (req, res) => {
     fields(req.body ?? {}, [], []);
     await promisify(req.session.destroy.bind(req.session))();
-    res.clearCookie(config.cookieName, { path: '/', httpOnly: true, sameSite: 'lax', secure: config.production });
+    res.clearCookie(config.cookieName, { path: '/', httpOnly: true, sameSite: 'lax', secure: config.secure });
     res.status(204).end();
   });
   return router;
