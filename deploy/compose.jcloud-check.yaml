@@ -1,0 +1,7 @@
+# Temporary network-reachability check ONLY. Production keeps rejecting HTTP.
+# JCloud external :44153 -> VM 10.0.4.153:3000 -> container :3000.
+# Requires Docker Compose supporting !override (>=2.24.4).
+services:
+  app:
+    ports: !override
+      - "10.0.4.153:3000:3000"

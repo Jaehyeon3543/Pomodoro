@@ -150,3 +150,10 @@ npm 최초 조회는 샌드박스 DNS EAI_AGAIN으로 실패했고, 승인된 �
 - `CHROMIUM_PATH=/home/wogus3543/.cache/ms-playwright/chromium-1148/chrome-linux/chrome npm run test:browser`: 종료 0.
 - 기존 가입→목표→집중 복원/완료→메모→재로그인/모바일 기록 검증에 추가: 대시보드→목표→기록 후 뒤로가기 2회/앞으로가기, /goals 새로고침, 보관 탭 쿼리 새로고침, /history?goalId=3 직접 접속/필터 복원, 로그아웃 후 /focus 직접 접속 및 로그인 경로 유지, 집중 시작 후 메뉴 이동/뒤로가기/새로고침에서 진행 세션 유지. JS/콘솔 오류·가로 넘침 없음.
 - 검증은 빌드 결과를 Express가 제공하는 Chromium 환경, 격리 메모리 DB/주입 시계를 사용했다. 제품 로컬 계정/DB는 변경하지 않았다. 이번 UI 수정에 백엔드 전체 테스트는 재실행하지 않았다.
+
+## JCloud 배포 준비 점검 (2026-12-18)
+
+- `ssh -o BatchMode=yes -o ConnectTimeout=12 jcloud-pomodoro ...`: 누락된 .pe 키 경로로 인증 실패.
+- `ssh -o BatchMode=yes -o ConnectTimeout=12 -o IdentitiesOnly=yes -i /home/wogus3543/.ssh/LeeJaeHyeon.pem jcloud-pomodoro ...`: 읽기 전용 OS/CPU/IP/메모리/디스크/포트/명령 존재 점검 성공. docker ps는 직접 접근 권한 거절 후 sudo -n docker ps -a로 재확인: 컨테이너 없음. sudo -n docker info 성공, sudo -n ufw status는 inactive.
+- `docker compose -f compose.yaml -f deploy/compose.jcloud-check.yaml config --quiet`: 로컬 구문 검사 종료0. 서버에서 Compose up/build는 실행하지 않았다.
+- 개인 키 본문, .env, 쿠키 원문은 조회/출력하지 않았다. 웹 기능/DB 코드 변경이 없어 npm test는 재실행하지 않았다. 외부 HTTP/HTTPS 응답 검증은 배포 승인 이후 수행한다.
