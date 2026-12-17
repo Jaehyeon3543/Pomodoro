@@ -15,7 +15,14 @@ export async function setup(t, options = {}) {
   const server = createServer(app);
   server.listen(0, '127.0.0.1');
   await once(server, 'listening');
-  t.after(async () => { await new Promise(resolve => server.close(resolve)); db.close(); });
+  let closed = false;
+  async function close() {
+    if (closed) return;
+    closed = true;
+    await new Promise(resolve => server.close(resolve));
+    db.close();
+  }
+  t.after(close);
   const agent = request.agent(server);
   let token;
   async function bootstrap() {
@@ -26,7 +33,7 @@ export async function setup(t, options = {}) {
     if (r.headers['x-csrf-token']) token = r.headers['x-csrf-token'];
     return r;
   }
-  return { app, db, store, server, agent, config, bootstrap, send,
+  return { app, db, store, server, agent, config, bootstrap, send, close,
     at: n => { time = n; }, advance: n => { time += n; }, time: () => time,
     token: () => token,
     async register(username = 'Learner') { return send('post', '/api/auth/register', { username, password: PASSWORD, passwordConfirm: PASSWORD }); },

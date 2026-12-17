@@ -54,3 +54,9 @@ npm 최초 조회는 샌드박스 DNS EAI_AGAIN으로 실패했고, 승인된 �
 - 샌드박스 `node --test --test-isolation=none backend/tests/auth-http.test.js`: loopback listen EPERM으로 8개 실행 실패. 앱 로직 실패로 분류하지 않으며 권한 승인 후 재실행했다.
 - 승인된 환경에서 같은 명령으로 기본 8개 통과 후, 저장 실패/토큰 재발급 추가를 포함해 **10개 통과**.
 - 4 API 응답, 미인증, 세션 식별자 회전·로그아웃 후 쿠키 재사용 거절, CSRF 출처/토큰/타 브라우저, 11회 오인증 후 정상 로그인(잠금 없음), 7일/14일 만료, 잘못된 JSON/추가 필드/본문 크기, DB 실패 시 내부 정보 비노출과 계정 미생성, 인증 저장 실패 시 로그인 불성립, 이전 CSRF 토큰 거절을 확인했다.
+
+## F-01 보안 및 앱 재생성
+
+- `node --test --test-isolation=none backend/tests/auth-security.test.js` (loopback 승인 실행): **5개 통과**.
+- 첫 실행은 4개 통과/1개 실패: 쿠키 TTL을 변경되지 않는 스토어 직렬화 값으로 검사한 테스트 오류였다. express-session touch는 last_seen만 갱신하므로 실제 Set-Cookie Expires와 DB 절대 만료 잔여량을 검사하도록 수정한 뒤 5개 통과.
+- 운영 HTTP 거절, Secure Host 쿠키, 비신뢰 프록시 헤더 거절, CSP/no-store/헤더, 로그인 13일 후 쿠키 TTL 1일 제한, 파일 DB/앱 재생성 후 로그인 유지 확인. 외부 HTTPS는 미실행.
