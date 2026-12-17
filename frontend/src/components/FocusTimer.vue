@@ -2,6 +2,7 @@
 import { computed } from 'vue';
 import AppIcon from './AppIcon.vue';
 import AppButton from './AppButton.vue';
+import { formatClock } from '../services/api.js';
 const props = defineProps({ goal: Object, session: Object, now: Number, busy: Boolean, full: Boolean });
 defineEmits(['start', 'cancel', 'complete', 'expand']);
 const seconds = computed(() => props.session ? Math.max(0, Math.ceil((Date.parse(props.session.completionOpensAt) - props.now) / 1000)) : 1500);
@@ -28,6 +29,6 @@ const display = computed(() => `${String(Math.floor(seconds.value / 60)).padStar
       <template v-else-if="stage === 'ready'"><AppButton class="wide" :disabled="busy" @click="$emit('complete')"><AppIcon name="check" :size="18" />집중 완료</AppButton><button class="text-button muted wide" :disabled="busy" @click="$emit('cancel')">집중 취소</button></template>
       <AppButton v-else class="wide" disabled>서버 상태 확인 중…</AppButton>
     </div>
-    <p class="timer-caption muted" aria-live="polite">{{ stage === 'idle' ? goal ? '한 번에 하나의 목표에만 집중해요.' : '집중할 학습 목표를 먼저 추가해 주세요.' : stage === 'running' ? '일시정지 없이 진행돼요. 필요하면 취소할 수 있어요.' : stage === 'ready' ? '25분이 지났어요. 시작 후 55분이 되기 전에 완료를 눌러 주세요.' : '완료 기한이 지나면 완료 횟수에 포함되지 않아요.' }}</p>
+    <p class="timer-caption muted" aria-live="polite">{{ stage === 'idle' ? goal ? '한 번에 하나의 목표에만 집중해요.' : '집중할 학습 목표를 먼저 추가해 주세요.' : stage === 'running' ? `${formatClock(session.completionOpensAt)}부터 완료할 수 있어요. 그때 소리와 브라우저 알림(허용 시)으로 알려 드려요.` : stage === 'ready' ? `25분이 지났어요. ${formatClock(session.expiresAt)}까지 완료를 눌러야 기록돼요.` : '완료 기한이 지나면 완료 횟수에 포함되지 않아요.' }}</p>
   </section>
 </template>

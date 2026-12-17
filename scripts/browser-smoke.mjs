@@ -46,8 +46,12 @@ try {
   await page.getByRole('button', { name: '집중 취소', exact: true }).waitFor();
   await page.reload();
   await page.getByRole('button', { name: '집중 취소', exact: true }).waitFor();
+  // The tab title carries the countdown and then the completion deadline.
+  await page.waitForFunction(() => /^\d\d:\d\d 집중 중 · 이음$/.test(document.title));
   time += 25 * 60000;
   await page.reload();
+  await page.waitForFunction(() => /^완료를 눌러 주세요 \(.+까지\) · 이음$/.test(document.title));
+  await page.getByText(/까지 완료를 눌러야 기록돼요/).waitFor();
   await page.getByRole('button', { name: '집중 완료', exact: true }).click();
   await page.getByRole('dialog').waitFor();
   await page.getByLabel('다음에 할 일').fill('다음에는 이진 탐색 트리 삭제 연산 구현하기');
@@ -128,5 +132,5 @@ try {
   await page.reload();
   await page.getByRole('button', { name: '집중 취소', exact: true }).waitFor();
   assert.deepEqual(errors, []);
-  console.log('Browser smoke PASS: signup/login, goals, start/reload/complete/note, relogin/reload return to last studied goal, cancel, mobile/history, back/forward/deep links/filter reload/focus recovery; no JS errors or horizontal overflow.');
+  console.log('Browser smoke PASS: signup/login, goals, start/reload/title+deadline/complete/note, relogin/reload return to last studied goal, cancel, mobile/history, back/forward/deep links/filter reload/focus recovery; no JS errors or horizontal overflow.');
 } finally { await browser.close(); await new Promise(resolve => server.close(resolve)); db.close(); }

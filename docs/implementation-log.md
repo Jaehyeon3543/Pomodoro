@@ -154,3 +154,11 @@
 - 로그아웃과 401 처리 시 selectedId를 초기화하여 같은 페이지에서 재로그인해도 이전 선택이 남지 않는다.
 - frontend/src/components/ReturnContext.vue: 선택 목표에 완료 기록이 없을 때 "이 목표는 아직 완료한 집중이 없어요"와 목표명을 표시해 전체 기록이 없는 것으로 오해하지 않게 했다. 목표가 하나도 없을 때의 문구는 별도로 둔다.
 - API/DB/백엔드 변경 없음. 추가 요청 없음(기존 refresh의 /goals/:id/context 결과 재사용).
+
+## UX-2 — 25분 경과 알림과 완료 기한 표시 (2026-12-18)
+
+- 문제(UX 평가): 25분이 지나도 소리·브라우저 알림·탭 제목 변화가 없었다. 완료는 시작 후 55분 전에 사용자가 직접 눌러야 기록되므로 다른 탭에서 공부하던 사용자가 완료 시점을 놓쳐 세션이 만료될 수 있었다.
+- frontend/src/services/focus-alert.js(신규): prepareAlerts()는 "집중 시작" 클릭(사용자 제스처)에서 Web Audio 컨텍스트를 준비하고, 알림 권한이 미결정(default)일 때만 요청한다. alertReady()는 880Hz 비프 2회를 재생하고, 권한이 허용되어 있고 탭이 숨겨진 경우에만 Notification을 띄운다. 오디오/알림 미지원·거부 시 조용히 생략한다.
+- frontend/src/App.vue: 서버 기준 시각(now)으로 focusPhase(idle/running/ready/expired)를 계산한다. 탭 제목은 진행 중 `MM:SS 집중 중 · 이음`, 완료 가능 시 `완료를 눌러 주세요 (HH:MM까지) · 이음`, 그 외 원래 제목이다. 알림은 이 페이지가 running→ready 전환을 직접 관찰한 경우에만 1회 실행하며, 이미 완료 가능 상태인 세션을 새로고침으로 열었을 때는 반복하지 않는다.
+- frontend/src/components/FocusTimer.vue, services/api.js(formatClock): 진행 중 안내에 완료 가능 시각(시작+25분), 완료 대기 안내에 완료 기한 시각(시작+55분)을 Asia/Seoul 기준으로 표시한다.
+- 한계: 백그라운드 탭의 타이머는 브라우저가 지연시킬 수 있어 알림이 수십 초 늦을 수 있다. 서버 푸시/서비스 워커 알림은 범위 밖이다. API/DB/업무 규칙 변경 없음.

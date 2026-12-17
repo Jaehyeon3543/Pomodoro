@@ -14,7 +14,8 @@ import ReturnContext from './components/ReturnContext.vue';
 import SummaryCard from './components/SummaryCard.vue';
 import EmptyState from './components/EmptyState.vue';
 import deskArt from './assets/desk.svg';
-import { api, serverNow, formatDay, formatTime } from './services/api.js';
+import { api, serverNow, formatDay, formatTime, formatClock } from './services/api.js';
+import { prepareAlerts, alertReady } from './services/focus-alert.js';
 
 const user = ref(null), loading = ref(true), busy = ref(false), error = ref(''), notice = ref('');
 const goals = ref([]), contexts = ref({}), summary = ref(null), session = ref(null), selectedId = ref(null);
@@ -36,6 +37,25 @@ const activeGoals = computed(() => goals.value.filter(g => g.status === 'ACTIVE'
 const archivedGoals = computed(() => goals.value.filter(g => g.status === 'ARCHIVED'));
 const currentGoal = computed(() => goals.value.find(g => g.id === (session.value?.goalId || selectedId.value)) || activeGoals.value[0]);
 const currentContext = computed(() => contexts.value[currentGoal.value?.id]);
+// Completion-window state shared by the alert and the tab title.
+const focusPhase = computed(() => {
+  const s = session.value;
+  if (!s) return 'idle';
+  return now.value >= Date.parse(s.expiresAt) ? 'expired' : now.value >= Date.parse(s.completionOpensAt) ? 'ready' : 'running';
+});
+const baseTitle = document.title;
+watch([focusPhase, now], () => {
+  const s = session.value;
+  if (focusPhase.value === 'running') {
+    const left = Math.max(0, Math.ceil((Date.parse(s.completionOpensAt) - now.value) / 1000));
+    document.title = `${String(Math.floor(left / 60)).padStart(2, '0')}:${String(left % 60).padStart(2, '0')} 집중 중 · 이음`;
+  } else document.title = focusPhase.value === 'ready' ? `완료를 눌러 주세요 (${formatClock(s.expiresAt)}까지) · 이음` : baseTitle;
+});
+// Alert only on a running -> ready transition seen by this page, never on reload of a ready session.
+watch(() => session.value ? `${session.value.id}:${focusPhase.value}` : '', (next, prev) => {
+  const id = session.value?.id;
+  if (id && next === `${id}:ready` && prev === `${id}:running`) alertReady(currentGoal.value?.title, formatClock(session.value.expiresAt));
+});
 const nav = [{ view: 'home', icon: 'grid', label: '대시보드' }, { view: 'goals', icon: 'target', label: '학습 목표' }, { view: 'history', icon: 'history', label: '학습 기록' }];
 
 function handleError(e) {
@@ -129,6 +149,7 @@ function goalAction(action) {
 }
 function start() {
   if (!currentGoal.value) return;
+  prepareAlerts();
   perform(() => api('/focus-sessions', { method: 'POST', body: { goalId: currentGoal.value.id } }), '25분 집중을 시작했습니다.', result => { session.value = result; });
 }
 function finish(action) {

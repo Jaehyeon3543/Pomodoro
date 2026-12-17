@@ -34,6 +34,9 @@ export async function api(path, { method = 'GET', body } = {}) {
 export const formatTime = value => value ? new Intl.DateTimeFormat('ko-KR', {
   timeZone: 'Asia/Seoul', year: 'numeric', month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit',
 }).format(new Date(value)) : '완료 기록 없음';
+export const formatClock = value => new Intl.DateTimeFormat('ko-KR', {
+  timeZone: 'Asia/Seoul', hour: '2-digit', minute: '2-digit',
+}).format(new Date(value));
 export const formatDay = value => new Intl.DateTimeFormat('ko-KR', {
   timeZone: 'Asia/Seoul', month: 'long', day: 'numeric', weekday: 'long',
 }).format(value);
