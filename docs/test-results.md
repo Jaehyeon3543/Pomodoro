@@ -110,3 +110,9 @@ npm 최초 조회는 샌드박스 DNS EAI_AGAIN으로 실패했고, 승인된 �
 | `git check-ignore .env data/pomodoro.sqlite artifacts/dashboard-desktop.png frontend/dist/index.html` | 네 경로 모두 제외 확인 |
 
 미실행 항목: 깨끗한 별도 머신 npm ci, Docker 이미지 빌드·컨테이너 실행/재생성/볼륨, 실제 외부 TLS·JCloud, Safari/Firefox·실제 모바일 기기, 다중 OS 프로세스 부하, 실제 25분 대기 사용자 확인. 테스트 시계 기반 완료 확인은 실제 시간 대기를 대체한 자동 검증이다.
+
+## 로컬 시연 계정 확인
+
+- `node --env-file-if-exists=.env --input-type=module` heredoc 실행으로 계정 목록을 조회: 생성 전 빈 배열.
+- 같은 실행 방식에서 계정별 임의 비밀번호를 생성하고 기존 `backend/src/db/seed.js`를 spawnSync로 실행: 4회 모두 종료 0.
+- createAuthService.login으로 demo01~demo04 각각 인증 성공 및 DB의 사용자별 COMPLETED 수 12 확인. 진행 세션 생성 옵션은 0. 비밀번호를 문서에 기록하지 않았다.
