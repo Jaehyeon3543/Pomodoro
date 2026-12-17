@@ -133,6 +133,14 @@ try {
   await page.getByRole('button', { name: '집중 취소', exact: true }).waitFor();
   await page.reload();
   await page.getByRole('button', { name: '집중 취소', exact: true }).waitFor();
+  // Reopened after the completion deadline: announce the expiry once.
+  time += 56 * 60000;
+  await page.reload();
+  await page.getByRole('status').filter({ hasText: /55분 안에 완료하지 않아 만료됐어요/ }).waitFor();
+  await page.reload();
+  await page.getByRole('button', { name: '집중 시작', exact: true }).waitFor();
+  await page.waitForTimeout(500);
+  assert.equal(await page.locator('.notice').count(), 0);
   assert.deepEqual(errors, []);
-  console.log('Browser smoke PASS: signup/login, goals, start/reload/title+deadline/complete/note, relogin/reload return to last studied goal, cancel, mobile/history with cancel reason, back/forward/deep links/filter reload/focus recovery; no JS errors or horizontal overflow.');
+  console.log('Browser smoke PASS: signup/login, goals, start/reload/title+deadline/complete/note, relogin/reload return to last studied goal, cancel, mobile/history with cancel reason, back/forward/deep links/filter reload/focus recovery, one-time expiry notice on reopen; no JS errors or horizontal overflow.');
 } finally { await browser.close(); await new Promise(resolve => server.close(resolve)); db.close(); }

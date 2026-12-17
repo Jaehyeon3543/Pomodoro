@@ -79,8 +79,23 @@ async function refresh() {
   goals.value = newGoals; summary.value = newSummary; contexts.value = Object.fromEntries(entries); session.value = current.session;
   if (!newGoals.some(g => g.id === selectedId.value && g.status === 'ACTIVE')) selectedId.value = lastStudiedGoal(newGoals, contexts.value)?.id || null;
   if (current.session) selectedId.value = current.session.goalId;
-  if (previous && !current.session && serverNow() >= Date.parse(previous.expiresAt)) notice.value = '완료 기한이 지났습니다. 이전 기록은 남아 있으며 새 집중을 시작할 수 있어요.';
+  if (previous && !current.session && serverNow() >= Date.parse(previous.expiresAt)) { notice.value = '완료 기한이 지났습니다. 이전 기록은 남아 있으며 새 집중을 시작할 수 있어요.'; markExpiredSeen(previous.id); }
   now.value = serverNow(); revision.value++;
+}
+// Expiry notice when the page was closed: remember (per user, per browser) the
+// latest EXPIRED session already announced so it is shown only once.
+const seenKey = () => `pomodoro.expiredSeen.${user.value?.id}`;
+function markExpiredSeen(id) { try { localStorage.setItem(seenKey(), String(id)); } catch { /* storage optional */ } }
+async function announceMissedExpiry() {
+  let latest;
+  try { [latest] = await api('/focus-sessions?limit=1'); } catch { return; } // optional notice; next refresh reports real errors
+  if (latest?.status !== 'EXPIRED') return;
+  let seen = null;
+  try { seen = localStorage.getItem(seenKey()); } catch { /* storage optional */ }
+  if (seen === String(latest.id)) return;
+  markExpiredSeen(latest.id);
+  const title = goals.value.find(g => g.id === latest.goalId)?.title;
+  notice.value = `${formatTime(latest.startedAt)}에 시작한 집중${title ? `(${title})` : ''}은 55분 안에 완료하지 않아 만료됐어요. 학습 기록에 남아 있으며 새 집중을 시작할 수 있어요.`;
 }
 async function resync() {
   if (!user.value || busy.value) return;
@@ -96,7 +111,7 @@ async function authenticate(payload, clearForm) {
       clearForm(); notice.value = '가입했습니다. 같은 아이디와 비밀번호로 로그인해 주세요.';
     } else {
       const result = await api('/auth/login', { method: 'POST', body: { username: payload.username, password: payload.password } });
-      user.value = result.user; clearForm(); await refresh();
+      user.value = result.user; clearForm(); await refresh(); await announceMissedExpiry();
     }
   } catch(e) { handleError(e); }
   finally { busy.value = false; }
@@ -178,7 +193,7 @@ function saveNote(remove = false) {
 function logout() { perform(() => api('/auth/logout', { method: 'POST' }), '', () => { user.value = null; goals.value = []; session.value = null; contexts.value = {}; summary.value = null; selectedId.value = null; modal.value = null; }); }
 function onVisibility() { if (!document.hidden) resync(); }
 onMounted(async () => {
-  try { user.value = await api('/auth/me'); await refresh(); }
+  try { user.value = await api('/auth/me'); await refresh(); await announceMissedExpiry(); }
   catch(e) { if (e.status !== 401) handleError(e); }
   finally { loading.value = false; }
   ticker = setInterval(() => {
