@@ -87,6 +87,8 @@ try {
   await page.getByRole('button', { name: '학습 기록', exact: true }).click();
   await page.getByRole('heading', { name: '학습 기록', exact: true }).waitFor();
   await page.getByText('다음에는 이진 탐색 트리 삭제 연산 구현하기', { exact: true }).waitFor();
+  // Cancelled cards explain why they are not counted.
+  await page.getByText('중간에 취소한 집중이에요. 누적 집중 횟수에는 포함되지 않아요.', { exact: true }).waitFor();
   // Browser navigation must follow menu history without losing shared session state.
   await page.getByRole('button', { name: '대시보드', exact: true }).click();
   await page.waitForURL(base + '/');
@@ -132,5 +134,5 @@ try {
   await page.reload();
   await page.getByRole('button', { name: '집중 취소', exact: true }).waitFor();
   assert.deepEqual(errors, []);
-  console.log('Browser smoke PASS: signup/login, goals, start/reload/title+deadline/complete/note, relogin/reload return to last studied goal, cancel, mobile/history, back/forward/deep links/filter reload/focus recovery; no JS errors or horizontal overflow.');
+  console.log('Browser smoke PASS: signup/login, goals, start/reload/title+deadline/complete/note, relogin/reload return to last studied goal, cancel, mobile/history with cancel reason, back/forward/deep links/filter reload/focus recovery; no JS errors or horizontal overflow.');
 } finally { await browser.close(); await new Promise(resolve => server.close(resolve)); db.close(); }
