@@ -67,3 +67,9 @@ npm 최초 조회는 샌드박스 DNS EAI_AGAIN으로 실패했고, 승인된 �
 - `node --check backend/src/server.js`: 통과.
 - `npm test` (loopback 승인 실행): 해당 시점 **32개 통과**.
 - `node --test --test-isolation=none backend/tests/server.test.js` (승인 실행): **2개 통과**. 별도 프로세스의 기동/인증 bootstrap HTTP 응답/정상 종료, 시크릿 없는 기동 실패 확인.
+
+## 집중된 P0 API 검증
+
+- `node --test --test-isolation=none backend/tests/study.test.js` (loopback 승인): **5개 통과**.
+- 목표/완료/메모/재로그인/보관/재활성화 정상 흐름, 25분·55분 ±1ms와 GET 도메인 무변경, 타인 조회/변경 거절, 메모 200/201 코드 포인트·최신성·삭제·KST·저장 실패 독립성, 동시 시작/완료/보관 및 만료 정리+시작 실패 롤백 확인.
+- 다중 OS 프로세스의 SQLite 경쟁 부하 및 실제 네트워크 응답 유실 시뮬레이션은 별도 미실행.

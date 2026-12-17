@@ -8,6 +8,8 @@ import { createAuthService } from './services/auth.js';
 import { ApiError, fail } from './services/errors.js';
 import { SQLiteStore, IDLE_TTL } from './middleware/session-store.js';
 import { authRoutes } from './routes/auth.js';
+import { studyRoutes } from './routes/study.js';
+import { domain } from './services/domain.js';
 
 export async function createApp({ config, db = openDatabase(config.dbPath), now = Date.now, onError = () => {} }) {
   const app = express();
@@ -40,6 +42,7 @@ export async function createApp({ config, db = openDatabase(config.dbPath), now 
   }));
   const auth = await createAuthService(db, now);
   app.use('/api/auth', authRoutes({ auth, now, config }));
+  app.use('/api', studyRoutes({ service: domain(db, now), auth, now, config }));
   app.use('/api', (req, res) => fail(404, 'NOT_FOUND', 'API를 찾을 수 없습니다.'));
 
   if (existsSync(join(config.staticDir, 'index.html'))) {

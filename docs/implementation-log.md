@@ -58,3 +58,11 @@
 - backend/src/server.js, DB 초기화 CLI, .env.example을 추가했다. 시크릿 없이는 서버가 시작되지 않는다. DB는 자동 초기화되며 초기화 CLI 재실행은 기존 데이터를 삭제하지 않는다.
 - npm test는 이 환경에서 세부 테스트 실행을 확인할 수 있도록 --test-isolation=none을 명시했다. 테스트별 독립 DB/시계를 사용한다.
 - 실제 별도 Node 서버 프로세스 기동, /api/auth/me 401+CSRF 헤더, Vue 미빌드 루트 503, SIGTERM 정상 종료를 확인했다.
+
+## F-02/F-04/F-05/F-06 API 연결
+
+- 변경 파일: backend/src/routes/study.js, app.js, services/domain.js, services/errors.js, tests/study.test.js.
+- 남은 17개 API를 기존 서비스에 연결하여 승인된 21개 API 전체를 구성했다. 인증·CSRF·소유권·엄격한 입력 검사를 적용했다.
+- 보관 목표 DELETE도 세션 이력이 있으면 ARCHIVED 응답으로 보존하고, 무이력이면 실제 삭제하도록 최신 사용자 규칙에 맞춰 수정했다. archive 중복 전이는 409를 유지한다.
+- 세션 목록 limit은 명세에 상한이 없으므로 기본 20/최대 1000으로 구체화했다. 최신 완료 정렬은 ended_at DESC,id DESC. 메모의 Unicode 줄바꿈과 잘못된 surrogate를 거절한다.
+- 사용자 요청에 따라 확장 검증을 줄이고 핵심 통합 사례에 집중한다. docs/report/는 Claude 담당 영역으로 수정하지 않는다.
