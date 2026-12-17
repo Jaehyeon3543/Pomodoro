@@ -84,3 +84,8 @@ npm 최초 조회는 샌드박스 DNS EAI_AGAIN으로 실패했고, 승인된 �
 - `artifacts/dashboard-desktop.png`, `artifacts/dashboard-mobile.png`를 생성하고 시각적으로 확인했다. artifacts는 Git 제외. 실제 모바일 기기/Safari/Firefox는 미실행.
 - `npm test`: 현재까지 전체 39개 통과. 이후 로컬 Docker 설정 사례를 추가하여 `node --test --test-isolation=none backend/tests/config.test.js` 5개(기존 4+추가 1) 통과.
 - `npm run setup`, `npm run db:init`: 로컬 환경 파일 생성(시크릿 미출력), DB 스키마 버전 1 확인. 실제 .env와 data는 Git 제외.
+
+## 시연 데이터 CLI 확인
+
+- `node --check backend/src/db/seed.js`: 통과.
+- `node --input-type=module` heredoc에서 임시 DB/임의 생성 비밀번호를 준비하고 `spawnSync(process.execPath, ['backend/src/db/seed.js'], {env: ...})` 실행: 종료 0. DB를 다시 열어 계정 1·목표 4·COMPLETED 12·IN_PROGRESS 1을 확인, 임시 데이터 삭제. 출력: `Seed PASS: 1 account, 4 goals, 12 completed, 1 ready session.`
