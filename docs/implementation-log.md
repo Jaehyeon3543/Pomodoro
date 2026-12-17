@@ -66,3 +66,13 @@
 - 보관 목표 DELETE도 세션 이력이 있으면 ARCHIVED 응답으로 보존하고, 무이력이면 실제 삭제하도록 최신 사용자 규칙에 맞춰 수정했다. archive 중복 전이는 409를 유지한다.
 - 세션 목록 limit은 명세에 상한이 없으므로 기본 20/최대 1000으로 구체화했다. 최신 완료 정렬은 ended_at DESC,id DESC. 메모의 Unicode 줄바꿈과 잘못된 surrogate를 거절한다.
 - 사용자 요청에 따라 확장 검증을 줄이고 핵심 통합 사례에 집중한다. docs/report/는 Claude 담당 영역으로 수정하지 않는다.
+
+## Vue P0 화면 구현 완료
+
+- 변경 파일: frontend/index.html, vite.config.js, src/App.vue, views/AuthView.vue·HistoryView.vue, components/*, services/api.js, styles.css, assets/* 및 패키지/lockfile.
+- Figma 기본 시안의 로고·책상 일러스트·아이콘을 사용자 제공 소스에서 SVG/경로 자료로 추출했다. React 코드는 런타임에 통합하지 않았다. Noto Sans KR·Manrope는 로컬 폰트 패키지로 제공한다.
+- 대시보드(목표/타이머/최근 학습/누적 성취), 목표 활성·보관 관리, 기록, 확대 집중, 로그인·가입, 목표/메모/취소 모달을 Vue로 구현했다. CSS 토큰과 공통 컴포넌트를 사용하고 모바일은 타이머 우선으로 배치한다.
+- 실제 API 연동, CSRF 헤더, 서버 시각+performance.now 기반 표시, 새로고침·재접속 복원, 30초 주기/탭 복귀 동기화, 변경 응답 불확실 시 GET 재조회, 오류 표시를 적용했다. UI 시간 건너뛰기·모의 계정·테마 선택은 없다.
+- 메모 생성/수정/빈 값 삭제, 과거/보관 기록 읽기 전용, 완료와 메모 저장 분리를 적용했다. 기록 목록은 최근 20개부터 100개씩 최대 1000개까지 더 조회한다.
+- scripts/setup-env.mjs는 최초에만 로컬 .env를 0600 권한으로 생성하고 시크릿을 출력하지 않는다. 기존 파일은 보존한다.
+- 브라우저 검증 중 발견한 Vite 작은 폰트 인라인/CSP 충돌을 assetsInlineLimit=0으로 수정했다. CSP를 약화하지 않았다.

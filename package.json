@@ -16,6 +16,11 @@
     "start": "node --env-file-if-exists=.env backend/src/server.js",
     "test": "node --test --test-isolation=none backend/tests/*.test.js",
     "db:init": "node --env-file-if-exists=.env backend/src/db/init.js",
-    "db:seed": "node --env-file-if-exists=.env backend/src/db/seed.js"
+    "db:seed": "node --env-file-if-exists=.env backend/src/db/seed.js",
+    "setup": "node scripts/setup-env.mjs",
+    "test:browser": "node scripts/browser-smoke.mjs"
+  },
+  "devDependencies": {
+    "playwright": "1.66.0"
   }
 }

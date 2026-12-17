@@ -1,0 +1,80 @@
+// Optional browser smoke: run after npm run build, with Playwright available externally.
+import assert from 'node:assert/strict';
+import { createServer } from 'node:http';
+import { once } from 'node:events';
+import { mkdirSync } from 'node:fs';
+import { randomBytes } from 'node:crypto';
+import { createApp } from '../backend/src/app.js';
+import { openDatabase } from '../backend/src/db/index.js';
+import { loadConfig } from '../backend/src/config.js';
+const { chromium } = await import(process.env.PLAYWRIGHT_MODULE || 'playwright');
+let time = Date.now();
+const db = openDatabase();
+const config = loadConfig({ NODE_ENV: 'test', SESSION_SECRET: randomBytes(32).toString('hex') });
+const { app } = await createApp({ config, db, now: () => time });
+const server = createServer(app);
+server.listen(0, '127.0.0.1'); await once(server, 'listening');
+const base = `http://127.0.0.1:${server.address().port}`;
+// Browser Origin must match the ephemeral test listener; this config is test-only.
+config.origins.push(base);
+const browser = await chromium.launch({ headless: true, ...(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {}) });
+const context = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
+const page = await context.newPage();
+const errors = [];
+page.on('pageerror', e => errors.push(e.message));
+page.on('console', msg => { if (msg.type() === 'error' && !msg.text().includes('401')) errors.push(msg.text().replace(/data:[^ ]+/g, '[inline asset]').slice(0, 240)); });
+const password = randomBytes(24).toString('base64');
+mkdirSync('artifacts', { recursive: true });
+try {
+  await page.goto(base);
+  await page.getByRole('button', { name: '회원가입', exact: true }).click();
+  await page.getByLabel('사용자 아이디').fill('BrowserUser');
+  await page.getByLabel('비밀번호', { exact: false }).first().fill(password);
+  await page.getByLabel('비밀번호 확인').fill(password);
+  await page.getByRole('button', { name: '회원가입', exact: true }).click();
+  await page.getByText('가입했습니다. 같은 아이디와 비밀번호로 로그인해 주세요.').waitFor();
+  await page.getByLabel('비밀번호', { exact: true }).fill(password);
+  await page.getByRole('button', { name: '로그인', exact: true }).click();
+  await page.getByRole('heading', { name: 'BrowserUser님, 다시 이어서 시작해요.' }).waitFor();
+  for (const title of ['자료구조', '영어 회화', 'UX 디자인 개론']) {
+    await page.getByRole('button', { name: '추가', exact: true }).click();
+    await page.getByLabel('목표명').fill(title);
+    await page.getByRole('button', { name: '저장', exact: true }).click();
+    await page.getByRole('dialog').waitFor({ state: 'hidden' });
+  }
+  await page.getByRole('button', { name: '집중 시작', exact: true }).click();
+  await page.getByRole('button', { name: '집중 취소', exact: true }).waitFor();
+  await page.reload();
+  await page.getByRole('button', { name: '집중 취소', exact: true }).waitFor();
+  time += 25 * 60000;
+  await page.reload();
+  await page.getByRole('button', { name: '집중 완료', exact: true }).click();
+  await page.getByRole('dialog').waitFor();
+  await page.getByLabel('다음에 할 일').fill('다음에는 이진 탐색 트리 삭제 연산 구현하기');
+  await page.getByRole('button', { name: '메모 저장', exact: true }).click();
+  await page.getByRole('dialog').waitFor({ state: 'hidden' });
+  await page.getByText('다음에는 이진 탐색 트리 삭제 연산 구현하기', { exact: true }).waitFor();
+  await page.screenshot({ path: 'artifacts/dashboard-desktop.png', fullPage: true });
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
+  await page.getByRole('button', { name: '로그아웃', exact: true }).click();
+  await page.getByLabel('사용자 아이디').fill('BrowserUser');
+  await page.getByLabel('비밀번호', { exact: true }).fill(password);
+  await page.getByRole('button', { name: '로그인', exact: true }).click();
+  // Goal selection is not persisted: select the goal with this latest note.
+  await page.getByRole('button', { name: /UX 디자인 개론.*선택한 목표|UX 디자인 개론.*이전 학습 이어가기/ }).click();
+  await page.getByText('다음에는 이진 탐색 트리 삭제 연산 구현하기', { exact: true }).waitFor();
+  await page.getByRole('button', { name: '타이머 크게 보기' }).click();
+  await page.getByRole('button', { name: '집중 시작', exact: true }).click();
+  await page.getByRole('button', { name: '집중 취소', exact: true }).click();
+  await page.getByRole('dialog').getByRole('button', { name: '집중 취소', exact: true }).click();
+  await page.getByRole('dialog').waitFor({ state: 'hidden' });
+  await page.getByRole('button', { name: '대시보드로 돌아가기' }).click();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.screenshot({ path: 'artifacts/dashboard-mobile.png', fullPage: true });
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
+  await page.getByRole('button', { name: '학습 기록', exact: true }).click();
+  await page.getByRole('heading', { name: '학습 기록', exact: true }).waitFor();
+  await page.getByText('다음에는 이진 탐색 트리 삭제 연산 구현하기', { exact: true }).waitFor();
+  assert.deepEqual(errors, []);
+  console.log('Browser smoke PASS: signup/login, goals, start/reload/complete/note, relogin return, cancel, mobile/history; no JS errors or horizontal overflow.');
+} finally { await browser.close(); await new Promise(resolve => server.close(resolve)); db.close(); }

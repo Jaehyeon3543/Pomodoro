@@ -73,3 +73,14 @@ npm 최초 조회는 샌드박스 DNS EAI_AGAIN으로 실패했고, 승인된 �
 - `node --test --test-isolation=none backend/tests/study.test.js` (loopback 승인): **5개 통과**.
 - 목표/완료/메모/재로그인/보관/재활성화 정상 흐름, 25분·55분 ±1ms와 GET 도메인 무변경, 타인 조회/변경 거절, 메모 200/201 코드 포인트·최신성·삭제·KST·저장 실패 독립성, 동시 시작/완료/보관 및 만료 정리+시작 실패 롤백 확인.
 - 다중 OS 프로세스의 SQLite 경쟁 부하 및 실제 네트워크 응답 유실 시뮬레이션은 별도 미실행.
+
+## Vue 빌드 및 실제 Chromium 핵심 흐름
+
+- `npm run build`: 통과. 이후 CSP 수정 후 `npm run build -w frontend -- --logLevel error`: 통과.
+- 최초 브라우저 검증 요청은 자동 승인 검토의 사용량 한도로 실행되지 않았다. 이후 승인 경로 재시도 시 임시 Playwright 경로 소실로 실패하여 Playwright 1.66.0을 개발 의존성으로 고정 설치했다.
+- 첫 실제 브라우저 실행은 핵심 흐름을 수행했으나 인라인 폰트의 CSP 거절을 마지막 콘솔 검사에서 발견해 실패했다. Vite 인라인 자산 생성을 끈 뒤 재실행했다.
+- `CHROMIUM_PATH=/home/wogus3543/.cache/ms-playwright/chromium-1148/chrome-linux/chrome npm run test:browser`: **통과**. 1440×1000 및 390×844 Chromium에서 가입/로그인, 목표 3개 생성, 시작/새로고침 복원, 명시적 완료/메모, 재로그인 복귀, 취소, 모바일 기록 확인. JS/콘솔 오류와 가로 넘침 없음.
+- 완료 시각은 scripts/browser-smoke.mjs의 테스트 앱에 주입한 시계를 25분 이동시켰다. 제품 API에는 시간 조작 기능이 없다.
+- `artifacts/dashboard-desktop.png`, `artifacts/dashboard-mobile.png`를 생성하고 시각적으로 확인했다. artifacts는 Git 제외. 실제 모바일 기기/Safari/Firefox는 미실행.
+- `npm test`: 현재까지 전체 39개 통과. 이후 로컬 Docker 설정 사례를 추가하여 `node --test --test-isolation=none backend/tests/config.test.js` 5개(기존 4+추가 1) 통과.
+- `npm run setup`, `npm run db:init`: 로컬 환경 파일 생성(시크릿 미출력), DB 스키마 버전 1 확인. 실제 .env와 data는 Git 제외.

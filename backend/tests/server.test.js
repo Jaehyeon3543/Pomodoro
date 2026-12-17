@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { createServer } from 'node:net';
 import { once } from 'node:events';
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdtempSync, rmSync, existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { randomBytes } from 'node:crypto';
@@ -36,8 +36,10 @@ test('server entrypoint: startup, HTTP auth bootstrap and graceful shutdown', { 
     assert.equal((await r.json()).error.code, 'UNAUTHENTICATED');
     assert.match(r.headers.get('x-csrf-token'), /^[a-f0-9]{64}$/);
     const home = await fetch(`http://127.0.0.1:${port}/`);
-    assert.equal(home.status, 503); // Vue not built yet.
-    await home.text();
+    const built = existsSync(join(root, 'frontend/dist/index.html'));
+    assert.equal(home.status, built ? 200 : 503);
+    const html = await home.text();
+    if (built) assert.match(html, /<div id="app"><\/div>/);
     child.kill('SIGTERM');
     const [code] = await exit;
     assert.equal(code, 0);
