@@ -96,3 +96,17 @@ npm 최초 조회는 샌드박스 DNS EAI_AGAIN으로 실패했고, 승인된 �
 - `docker compose -f compose.yaml -f compose.local.yaml config --quiet`: **종료 0**, 로컬 override 병합/Compose 구문 확인. 비밀값 출력하지 않음.
 - `node --test --test-isolation=none backend/tests/config.test.js`: **5개 통과**, 개발 컨테이너 바인딩 예외와 운영에서 해당 예외 거절 포함.
 - **미실행:** Docker build/up, 컨테이너 재생성/볼륨 영속성, 외부 HTTPS, JCloud. Compose 구문 성공을 배포 성공으로 간주하지 않는다.
+
+## 최종 로컬 검증 요약
+
+| 실제 명령 | 결과 |
+| --- | --- |
+| `npm test` | **40개 통과, 실패/스킵 0** (node:test + Supertest, 2026-12-17 작업 세션) |
+| `npm run build -w frontend -- --logLevel error` | 종료 0, 최종 CSS/라이선스 포함 빌드 |
+| `CHROMIUM_PATH=/home/wogus3543/.cache/ms-playwright/chromium-1148/chrome-linux/chrome npm run test:browser` | 핵심 UI 흐름 통과, 데스크톱/모바일 가로 넘침·JS/콘솔 오류 없음 |
+| `docker compose -f compose.yaml -f compose.local.yaml config --quiet` | 종료 0 |
+| `git diff --check` | 통과 |
+| README/수동 확인 문서 상대 링크 존재 검사 | 통과 |
+| `git check-ignore .env data/pomodoro.sqlite artifacts/dashboard-desktop.png frontend/dist/index.html` | 네 경로 모두 제외 확인 |
+
+미실행 항목: 깨끗한 별도 머신 npm ci, Docker 이미지 빌드·컨테이너 실행/재생성/볼륨, 실제 외부 TLS·JCloud, Safari/Firefox·실제 모바일 기기, 다중 OS 프로세스 부하, 실제 25분 대기 사용자 확인. 테스트 시계 기반 완료 확인은 실제 시간 대기를 대체한 자동 검증이다.

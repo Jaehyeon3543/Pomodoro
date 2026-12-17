@@ -90,3 +90,11 @@
 - SQLite와 인증 데이터는 app-data 볼륨에 저장한다. 코드·이미지에는 .env/키/DB를 넣지 않는다. 기본 Compose는 운영 HTTPS 요구, 로컬 전용 override는 localhost HTTP 출처와 127.0.0.1 포트 공개를 사용한다.
 - 컨테이너 내부 0.0.0.0 바인딩을 위한 DEV_CONTAINER_HTTP=1은 명시적 개발 전용 예외이며 production에서는 기동을 거절한다.
 - Docker 데몬이 연결되지 않아 실제 이미지 빌드·재생성·볼륨 유지 확인은 미완료. JCloud에는 접속하지 않았다.
+
+## 배포 자산 라이선스 및 최종 실행 안내
+
+- 로컬 번들에 포함되는 Noto Sans KR/Manrope의 원본 OFL 라이선스를 frontend/public/licenses/에 포함했다. 빌드 결과와 Docker 정적 파일에도 복사된다.
+- README.md를 현재 동작하는 setup/dev/build/start/db:init/db:seed/test/Docker 명령과 설정으로 갱신했다. 수동 브라우저 절차는 docs/manual-verification.md에 작성했다. 이는 테스트 수행 기록과 구분한다.
+- 최종 소스 검증: 자동화 40개, Vue 빌드, 실제 Chromium 핵심 흐름 통과. Docker Compose 구문 통과; 실제 Docker 데몬 불가로 빌드/볼륨 테스트와 외부 HTTPS/JCloud는 미완료.
+- .env, DB, 빌드 결과, 화면 캡처가 Git에서 제외됨을 확인했다. 사용자/Claude의 CLAUDE.md, docs/report/, 추가 보고서 구성안은 수정·스테이징하지 않았다.
+- 약 60개 커밋은 목표치이며, 최근 구현 우선 요청에 맞춰 정상 흐름별 변경을 묶었다. 개수 채우기용 커밋/기존 이력 재작성은 하지 않았다.
