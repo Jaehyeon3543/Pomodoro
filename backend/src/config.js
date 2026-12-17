@@ -13,9 +13,11 @@ export function loadConfig(env = process.env) {
   }
   const port = Number(env.PORT ?? 3000);
   if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error('Invalid PORT');
+  const localContainer = env.DEV_CONTAINER_HTTP === '1';
+  if (production && localContainer) throw new Error('DEV_CONTAINER_HTTP is prohibited in production');
   const host = env.HOST ?? (production ? '0.0.0.0' : '127.0.0.1');
   if (!isIP(host)) throw new Error('HOST must be an IP address');
-  if (!production && !['127.0.0.1', '::1'].includes(host)) throw new Error('Development HTTP must bind to loopback');
+  if (!production && !localContainer && !['127.0.0.1', '::1'].includes(host)) throw new Error('Development HTTP must bind to loopback');
   const origins = (env.APP_ORIGINS ?? (production ? '' : `http://localhost:${port},http://127.0.0.1:${port},http://localhost:5173,http://127.0.0.1:5173`))
     .split(',').map(s => s.trim()).filter(Boolean);
   if (!origins.length) throw new Error('APP_ORIGINS is required in production');

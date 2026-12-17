@@ -27,3 +27,8 @@ test('config: development HTTP cannot silently bind externally or accept remote 
   assert.throws(() => loadConfig({ ...base, HOST: '0.0.0.0' }));
   assert.throws(() => loadConfig({ ...base, APP_ORIGINS: 'http://example.test' }));
 });
+
+test('config: local Docker HTTP exception cannot be enabled in production', () => {
+  assert.equal(loadConfig({ ...base, HOST: '0.0.0.0', DEV_CONTAINER_HTTP: '1' }).host, '0.0.0.0');
+  assert.throws(() => loadConfig({ ...base, NODE_ENV: 'production', DEV_CONTAINER_HTTP: '1', APP_ORIGINS: 'https://example.test' }));
+});

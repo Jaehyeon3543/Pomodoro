@@ -82,3 +82,11 @@
 - 변경 파일: backend/src/db/seed.js.
 - DEMO_USERNAME/DEMO_PASSWORD를 환경변수로 받아 신규 계정·목표 4개·완료 이력 12개·선택 메모를 하나의 DB 트랜잭션으로 생성한다. 비밀번호는 Argon2id로 저장하며 출력하지 않는다. 기존 계정은 변경하지 않고 거절한다.
 - DEMO_READY_SESSION=1을 명시하면 CLI에서 시작 시각이 25분 전인 진행 세션 하나를 추가한다. 짧은 시연을 위한 준비 데이터이며 제품의 집중 시간/완료 조건/API에는 변경이 없다.
+
+## Docker 구성
+
+- 변경 파일: Dockerfile, compose.yaml, compose.local.yaml, .dockerignore, .env.example, backend/src/config.js, backend/tests/config.test.js.
+- Node 24.21.0 멀티스테이지 빌드: 전체 빌드 의존성, Vue 빌드, 백엔드 운영 의존성, 비루트 단일 Express 런타임. 고정 native 패키지의 사전 빌드 바이너리는 Docker 빌드 단계에서 실제 로딩하도록 구성했다.
+- SQLite와 인증 데이터는 app-data 볼륨에 저장한다. 코드·이미지에는 .env/키/DB를 넣지 않는다. 기본 Compose는 운영 HTTPS 요구, 로컬 전용 override는 localhost HTTP 출처와 127.0.0.1 포트 공개를 사용한다.
+- 컨테이너 내부 0.0.0.0 바인딩을 위한 DEV_CONTAINER_HTTP=1은 명시적 개발 전용 예외이며 production에서는 기동을 거절한다.
+- Docker 데몬이 연결되지 않아 실제 이미지 빌드·재생성·볼륨 유지 확인은 미완료. JCloud에는 접속하지 않았다.

@@ -1,0 +1,9 @@
+# Explicit localhost-only HTTP exception for local Docker demonstrations.
+# Never use this override for public deployment.
+services:
+  app:
+    environment:
+      NODE_ENV: development
+      DEV_CONTAINER_HTTP: "1"
+      APP_ORIGINS: http://localhost:3000,http://127.0.0.1:3000
+      TRUST_PROXY: ""

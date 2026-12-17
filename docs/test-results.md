@@ -89,3 +89,10 @@ npm 최초 조회는 샌드박스 DNS EAI_AGAIN으로 실패했고, 승인된 �
 
 - `node --check backend/src/db/seed.js`: 통과.
 - `node --input-type=module` heredoc에서 임시 DB/임의 생성 비밀번호를 준비하고 `spawnSync(process.execPath, ['backend/src/db/seed.js'], {env: ...})` 실행: 종료 0. DB를 다시 열어 계정 1·목표 4·COMPLETED 12·IN_PROGRESS 1을 확인, 임시 데이터 삭제. 출력: `Seed PASS: 1 account, 4 goals, 12 completed, 1 ready session.`
+
+## Docker 확인
+
+- 승인된 환경 `docker version`: 클라이언트 29.9.3 확인, 서버 실패. `dockerDesktopLinuxEngine` named pipe 없음/데몬 연결 불가.
+- `docker compose -f compose.yaml -f compose.local.yaml config --quiet`: **종료 0**, 로컬 override 병합/Compose 구문 확인. 비밀값 출력하지 않음.
+- `node --test --test-isolation=none backend/tests/config.test.js`: **5개 통과**, 개발 컨테이너 바인딩 예외와 운영에서 해당 예외 거절 포함.
+- **미실행:** Docker build/up, 컨테이너 재생성/볼륨 영속성, 외부 HTTPS, JCloud. Compose 구문 성공을 배포 성공으로 간주하지 않는다.
