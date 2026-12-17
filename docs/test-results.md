@@ -60,3 +60,10 @@ npm 최초 조회는 샌드박스 DNS EAI_AGAIN으로 실패했고, 승인된 �
 - `node --test --test-isolation=none backend/tests/auth-security.test.js` (loopback 승인 실행): **5개 통과**.
 - 첫 실행은 4개 통과/1개 실패: 쿠키 TTL을 변경되지 않는 스토어 직렬화 값으로 검사한 테스트 오류였다. express-session touch는 last_seen만 갱신하므로 실제 Set-Cookie Expires와 DB 절대 만료 잔여량을 검사하도록 수정한 뒤 5개 통과.
 - 운영 HTTP 거절, Secure Host 쿠키, 비신뢰 프록시 헤더 거절, CSP/no-store/헤더, 로그인 13일 후 쿠키 TTL 1일 제한, 파일 DB/앱 재생성 후 로그인 유지 확인. 외부 HTTPS는 미실행.
+
+## 로컬 실행 기반
+
+- `DB_PATH=/tmp/pomodoro-init-check.sqlite npm run db:init` 두 차례: 모두 종료 0, 스키마 버전 1.
+- `node --check backend/src/server.js`: 통과.
+- `npm test` (loopback 승인 실행): 해당 시점 **32개 통과**.
+- `node --test --test-isolation=none backend/tests/server.test.js` (승인 실행): **2개 통과**. 별도 프로세스의 기동/인증 bootstrap HTTP 응답/정상 종료, 시크릿 없는 기동 실패 확인.

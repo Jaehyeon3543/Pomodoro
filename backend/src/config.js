@@ -3,6 +3,7 @@ import { resolve } from 'node:path';
 import { isIP } from 'node:net';
 
 const root = fileURLToPath(new URL('../../', import.meta.url));
+export const databasePath = (env = process.env) => resolve(root, env.DB_PATH ?? 'data/pomodoro.sqlite');
 export function loadConfig(env = process.env) {
   const mode = env.NODE_ENV ?? 'development';
   if (!['development', 'test', 'production'].includes(mode)) throw new Error('Invalid NODE_ENV');
@@ -29,7 +30,7 @@ export function loadConfig(env = process.env) {
   if (trustProxy && trustProxy !== 'loopback' && !isIP(trustProxy)) throw new Error('TRUST_PROXY must be loopback or one trusted proxy IP');
   return Object.freeze({
     mode, production, host, port, origins, trustProxy, secret: env.SESSION_SECRET,
-    dbPath: resolve(root, env.DB_PATH ?? 'data/pomodoro.sqlite'),
+    dbPath: databasePath(env),
     staticDir: resolve(root, 'frontend/dist'),
     cookieName: production ? '__Host-pomodoro.sid' : 'pomodoro.sid',
   });

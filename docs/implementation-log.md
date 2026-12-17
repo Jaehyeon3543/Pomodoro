@@ -52,3 +52,9 @@
 - 운영 모드에서 Secure/HttpOnly/SameSite=Lax/__Host 쿠키와 HTTP 거절, 명시한 프록시 외 전달 헤더 거절을 확인했다.
 - 파일 DB를 닫고 앱을 새로 생성한 뒤 동일 시크릿/쿠키로 인증이 유지되며 로그아웃 후 무효화됨을 HTTP 수준에서 확인했다.
 - 프록시 HTTPS 테스트는 로컬 HTTP 요청의 신뢰된 전달 헤더를 이용한 구성 검증이다. 실제 TLS 인증서·외부 HTTPS·JCloud 배포 검증은 아니다.
+
+## 로컬 서버 실행 기반
+
+- backend/src/server.js, DB 초기화 CLI, .env.example을 추가했다. 시크릿 없이는 서버가 시작되지 않는다. DB는 자동 초기화되며 초기화 CLI 재실행은 기존 데이터를 삭제하지 않는다.
+- npm test는 이 환경에서 세부 테스트 실행을 확인할 수 있도록 --test-isolation=none을 명시했다. 테스트별 독립 DB/시계를 사용한다.
+- 실제 별도 Node 서버 프로세스 기동, /api/auth/me 401+CSRF 헤더, Vue 미빌드 루트 503, SIGTERM 정상 종료를 확인했다.
