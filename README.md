@@ -99,6 +99,8 @@ Vue Router의 브라우저 방문 기록을 사용합니다. `/`는 대시보드
 | `APP_ORIGINS` | 허용 Origin 목록. 개발 기본 3000·5173의 localhost/127.0.0.1 |
 | `TRUST_PROXY` | 기본 미신뢰. 운영 프록시의 실제 IP 또는 `loopback`을 명시 |
 | `DEV_CONTAINER_HTTP` | 로컬 Compose override 전용 `1`. 운영에서는 설정 시 기동 거절 |
+| `HTTP_DEPLOYMENT` | TLS 없는 공개 HTTP 배포 전용 `1` (`deploy/compose.http.yaml`). production에서만, http Origin 1개, `TRUST_PROXY` 금지. 쿠키 `pomodoro-<공개포트>.sid`(Secure 아님). 전송이 암호화되지 않음 |
+| `HTTP_PUBLISH_IP` / `HTTP_PUBLISH_PORT` | `deploy/compose.http.yaml`의 VM 공개 주소/포트 (JCloud: `10.0.4.153` / `3000`) |
 
 `PORT`를 바꾸면 `frontend/vite.config.js`의 프록시 대상과 `APP_ORIGINS`도 맞춰야 합니다. 운영 모드는 HTTPS 출처·보안 쿠키를 강제하며 신뢰한 프록시의 `X-Forwarded-Proto: https` 또는 실제 TLS 연결이 필요합니다. 실제 JCloud 프록시·포트·인증서는 별도 확인 대상입니다.
 
@@ -179,7 +181,7 @@ docker compose -p pomodoro-qa build app
 node scripts/docker-smoke.mjs
 ```
 
-운영은 `compose.yaml`만 사용하고 `.env`의 `APP_ORIGINS`를 실제 HTTPS 주소, `TRUST_PROXY`를 실제 프록시 IP로 설정합니다. HTTPS 역방향 프록시와 인증서는 별도 구성해야 합니다. 로컬 override를 공개 배포에 사용하지 않습니다. Docker 이미지에 비밀값·로컬 DB를 넣지 않고 비루트 사용자로 실행합니다.
+HTTPS 운영은 `compose.yaml`만 사용하고 `.env`의 `APP_ORIGINS`를 실제 HTTPS 주소, `TRUST_PROXY`를 실제 프록시 IP로 설정합니다. TLS를 쓸 수 없는 JCloud 시연은 `compose.yaml` + `deploy/compose.http.yaml`(명시적 HTTP 배포 모드)을 사용하며 절차·보안 제한은 [docs/jcloud-deployment.md](docs/jcloud-deployment.md), 배포 후 점검은 `node scripts/http-smoke.mjs <URL> <저장소 밖 상태 파일>`입니다. HTTPS 역방향 프록시와 인증서는 별도 구성해야 합니다. 로컬 override를 공개 배포에 사용하지 않습니다. Docker 이미지에 비밀값·로컬 DB를 넣지 않고 비루트 사용자로 실행합니다.
 
 ## API 사용 및 알려진 한계
 

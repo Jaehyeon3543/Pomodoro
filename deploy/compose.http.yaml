@@ -1,0 +1,14 @@
+# Public HTTP deployment for JCloud (no TLS available yet). Use together with compose.yaml:
+#   sudo docker compose -p pomodoro --env-file .env.production -f compose.yaml -f deploy/compose.http.yaml up -d --build
+# JCloud external s.jedutools.io:44153 -> VM 10.0.4.153:3000 -> container :3000.
+# Traffic (passwords, cookies, data) is NOT encrypted. HTTPS default stays unchanged elsewhere.
+# Requires Docker Compose supporting !override (>=2.24.4).
+services:
+  app:
+    environment:
+      NODE_ENV: production
+      HTTP_DEPLOYMENT: "1"
+      APP_ORIGINS: ${APP_ORIGINS:?Set the exact public HTTP origin, e.g. http://s.jedutools.io:44153}
+      TRUST_PROXY: ""
+    ports: !override
+      - "${HTTP_PUBLISH_IP:?Set the VM address reachable from JCloud forwarding}:${HTTP_PUBLISH_PORT:-3000}:3000"

@@ -192,3 +192,21 @@ npm 최초 조회는 샌드박스 DNS EAI_AGAIN으로 실패했고, 승인된 �
 - 별도 Playwright 점검(UX-2 알림, UX-3 만료 카드, UX-4 재방문 만료 안내)을 새 가입 흐름에 맞춰 최종 코드에서 재실행: 모두 통과.
 - `npm test`: **43개 통과, 실패/스킵 0** (백엔드 미변경 확인용 회귀).
 - 미검증: 가입 성공 후 자동 로그인 요청만 실패하는 경우의 대체 안내(네트워크 장애 모사 필요)는 자동 테스트하지 않았다.
+
+## 명시적 HTTP 배포 모드 검증 (2026-12-18, 로컬)
+
+- `npm test`: **47개 통과, 실패 0**. 기존 43개에 4개를 추가했다.
+  - config: HTTP 배포 허용·거절 조건.
+  - http-deployment 3개:
+    - 비Secure 포트 이름 쿠키, HSTS·upgrade·COOP 없음, 위조된 `X-Forwarded-Proto` 무시.
+    - 다른 Origin과 토큰 누락 403, 로그인 세션 재발급, 로그아웃 후 이전 쿠키 401.
+    - 같은 전송에서 기본 production은 계속 400 `HTTPS_REQUIRED`이고 COOP를 유지.
+- `docker compose -p pomodoro-httpcheck --env-file <임시> -f compose.yaml -f deploy/compose.http.yaml up -d --build`: 종료 0. 공개 주소는 127.0.0.1:3917(사용자 개발 서버의 3000번 포트를 피함)이고 시크릿은 임시 무작위 값이다.
+- `node scripts/http-smoke.mjs http://127.0.0.1:3917 <상태>`: PASS (§ 항목 전부).
+- `up -d --force-recreate` 후 `--after-recreate`: PASS. 같은 쿠키로 인증되고 목표와 취소 이력이 유지되었다.
+- 비보안 컨텍스트 Chromium 점검(`APP_ORIGINS=http://pomodoro.test:3917`, host-resolver로 127.0.0.1에 연결, `isSecureContext=false`):
+  - 처음 실행에서는 helmet COOP 헤더 때문에 콘솔 오류가 발생해 실패했다.
+  - HTTP 배포 모드에서 COOP를 끈 뒤 다시 빌드해 재실행했고, 다음 흐름이 모두 PASS였다: 가입 후 자동 로그인(/history 딥링크 유지), 목표 생성, 집중 시작, 탭 제목 `25:00 집중 중 · 이음`과 완료 가능 시각 안내, 새로고침 복원, 취소와 기록의 취소 사유, `/goals?status=ARCHIVED`·`/focus` 직접 접속, 쿠키 `pomodoro-3917.sid`(httpOnly, Secure 아님, Lax), 로그아웃 후 재로그인. JS·콘솔 오류는 없었다.
+- `npm run test:browser`: PASS (UX-1~5 회귀 유지).
+- 정리: 이 점검에서 만든 compose 프로젝트, 네트워크, 볼륨 `pomodoro-httpcheck_app-data`, 이미지 `pomodoro-httpcheck-app`만 삭제했다.
+- 미검증: 실제 JCloud 외부 접속, 실제 25분 대기 후 완료, HTTP에서 소리와 Notification이 실제로 출력되는지.

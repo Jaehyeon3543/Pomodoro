@@ -1,134 +1,128 @@
-# JCloud 배포 준비 — 2026-12-18
+# JCloud 배포 계획 — HTTP 우선 (2026-12-18 갱신)
 
-현재 단계는 준비/읽기 전용 점검이다. 서버에 파일 복사·설치·컨테이너 생성·방화벽 변경·배포를 수행하지 않았다. 아래 서버 변경 명령은 사용자 승인 후 실행한다. docs/report/는 별도 담당 영역으로 수정하지 않는다.
+**사용자 최신 결정: HTTP로 먼저 배포하고, HTTPS는 가능 여부를 조사한 뒤 적용한다.** 이 문서는 처음 HTTPS 우선 검토 때 작성되었고, 이번에 HTTP 우선 방향으로 갱신했다. 아래 서버 변경 명령은 사용자 승인 후에만 실행한다. 실제 실행 결과는 docs/test-results.md에 따로 기록한다.
 
-## 실제 점검 결과
+배포 담당은 Codex에서 Claude Code로 인계되었다(2026-12-18).
 
-- 등록된 jcloud-pomodoro 별칭의 IdentityFile이 존재하지 않는 `.pe` 경로라 첫 접속 실패. 실제 `.pem` 키를 `ssh -i /home/wogus3543/.ssh/LeeJaeHyeon.pem jcloud-pomodoro`로 명시하여 읽기 전용 접속 성공. 개인 키 본문은 읽거나 출력하지 않았다. SSH 설정 파일은 변경하지 않았다.
-- hostname 202212215-ljh, Ubuntu 26.04.1 LTS, x86_64, CPU 4, RAM 3903MiB, 루트 19G 중 여유 약 16G. 서버 내부 IP 10.0.4.153.
-- Docker 29.10.2, Compose v5.8.1. ubuntu의 직접 Docker 소켓 접근은 거절되지만 sudo -n docker는 성공한다. 별도 그룹 변경 없이 sudo를 사용할 수 있다.
-- sudo docker ps -a 출력에 컨테이너 없음. ss -ltn에서 SSH 7777 및 로컬 DNS만 수신, 80/443/3000/8080 미사용. nginx/caddy 실행 파일은 조회되지 않았다.
-- Git 설치됨. 저장소에는 Git 원격이 아직 등록되지 않았다. GitHub 주소/접근 권한은 push 전에 확정해야 한다.
-- 인스턴스 포트 포워딩 정보는 사용자 제공 관리 화면 기준이며 실제 외부 앱 접속은 배포 전이라 아직 확인하지 않았다.
+## 1. 서버와 포트 (읽기 전용 점검, 2026-12-18 Codex)
 
-## 포트와 현재 설정의 적합성
+- **인스턴스:** 202212215-ljh. Ubuntu 26.04.1 LTS, x86_64, 4 vCPU, RAM 3903MiB, 루트 디스크 여유 약 16GB, 내부 IP 10.0.4.153.
+- **Docker:** Docker 29.10.2, Compose v5.8.1.
+  - ubuntu 사용자가 직접 Docker 소켓에 접근하면 거절되고, `sudo -n docker`는 성공한다.
+  - 점검 당시 컨테이너는 없었다.
+  - 수신 중인 포트는 SSH 7777과 로컬 DNS뿐이고, 80/443/3000/8080은 쓰이지 않았다.
+  - UFW는 inactive였고, nginx·caddy는 없었으며, git은 설치되어 있었다.
+- **SSH:**
+  - 등록된 별칭의 IdentityFile이 존재하지 않는 `.pe` 경로라서 `-i ~/.ssh/LeeJaeHyeon.pem -o IdentitiesOnly=yes`를 명시해야 접속된다.
+  - SSH 설정 파일과 개인 키는 수정·출력·커밋하지 않는다.
+- 배포 직전에 위 상태를 다시 확인한다. 다른 서비스가 생겼다면 임의로 중지하거나 삭제하지 않는다.
 
-| 단계 | 외부 | VM | 컨테이너 |
-| --- | --- | --- | --- |
-| SSH | s.jedutools.io:14153 | 7777 | 해당 없음 |
-| HTTP | s.jedutools.io:24153 | 80 | 향후 HTTP 프록시 |
-| HTTPS | s.jedutools.io:34153 | 443 | 향후 TLS 프록시 |
-| 앱 직접 확인 | s.jedutools.io:44153 | 3000 | app:3000 |
-| 예비 | s.jedutools.io:54153 | 8080 | 현재 사용하지 않음 |
+| 외부 (s.jedutools.io) | VM | 용도 |
+| --- | --- | --- |
+| 14153 | 7777 | SSH (변경 금지) |
+| 24153 | 80 | HTTP (사용 안 함) |
+| 34153 | 443 | HTTPS 후보 |
+| **44153** | **3000** | **앱 — HTTP 배포 주소 `http://s.jedutools.io:44153`** |
+| 54153 | 8080 | 예비 |
 
-기본 compose.yaml은 NODE_ENV=production, HOST=0.0.0.0, PORT=3000이다. Express는 **컨테이너 내부** 모든 인터페이스 3000에서 듣지만 VM 공개는 **127.0.0.1:3000:3000**으로 제한된다. 따라서 현재 기본 설정만으로 외부 44153에 도달하지 않는다. 14153은 SSH 외부 포트로 그대로 유지한다.
+JCloud 포트 포워딩과 Docker 포트 공개는 별개다. 경로는 외부 44153 → VM 10.0.4.153:3000 → 컨테이너 3000이다.
 
-Dockerfile은 Node 24.21.0 Debian 기반 이미지라 VM의 Ubuntu 버전과 Node를 맞춰 설치할 필요가 없다. x86_64 빌드는 로컬 확인되었다. VM에 Node/npm/SQLite 서버를 별도 설치하지 않는다.
+## 2. HTTP 배포 모드 (구현)
 
-## 최소 수정/준비
+기본 production은 HTTPS Origin, `__Host-` + Secure 쿠키, HTTP 요청 400 `HTTPS_REQUIRED`를 강제한다. 그래서 그대로는 외부 HTTP에서 동작하지 않는다. 이 기본값은 바꾸지 않고, **명시적으로 켜는 `HTTP_DEPLOYMENT=1`** 을 추가했다.
 
-1. 기본 운영 보안 설정을 유지한다. compose.local.yaml은 localhost 개발 전용이고 APP_ORIGINS도 localhost여서 JCloud 외부 시연용으로 사용하지 않는다.
-2. 일시적 포워딩 확인용 deploy/compose.jcloud-check.yaml을 추가했다. ports를 10.0.4.153:3000:3000 하나로 대체한다. 앱은 production을 유지하여 외부 HTTP 요청에 400 HTTPS_REQUIRED를 반환한다. 이 응답은 포워딩/Express 도달 확인이며 웹서비스 기능 검증 성공은 아니다.
-3. TLS 제공 방식과 인증서 사용 권한을 확인한 후 프록시를 추가한다. 이후 앱 VM 공개는 기본 loopback 또는 프록시 전용 Docker 네트워크로 제한하고, 임시 포트 공개 override는 제거한다.
-4. 별도 운영 .env.production과 신규 이름 있는 volume을 생성한다. 로컬 DB를 복사하지 않는다.
+| 항목 | `HTTP_DEPLOYMENT=1` (deploy/compose.http.yaml) | 기본 production |
+| --- | --- | --- |
+| 허용 조건 | `NODE_ENV=production`에서만. development·test나 `DEV_CONTAINER_HTTP`와 함께 쓰면 시작 실패 | — |
+| Origin | `http:` 정확한 Origin **1개만** (`APP_ORIGINS=http://s.jedutools.io:44153`). 경로·여러 개·https면 시작 실패 | https Origin만 |
+| 프록시 신뢰 | `TRUST_PROXY`를 지정하면 시작 실패. `X-Forwarded-Proto`를 조작해도 보안 모드가 바뀌지 않음 | 지정한 IP만 신뢰 |
+| HTTPS 강제 | 없음 | HTTP면 400 `HTTPS_REQUIRED` |
+| 쿠키 | `pomodoro-44153.sid`(공개 포트 기반 이름), HttpOnly, SameSite=Lax, Path=/, **Secure 아님**, Domain 없음 | `__Host-pomodoro.sid`, Secure |
+| 보안 헤더 | HSTS 없음, CSP `upgrade-insecure-requests` 없음, COOP 없음(HTTP Origin에서는 브라우저가 무시하고 콘솔 오류를 남김). 나머지 CSP·nosniff·frame-ancestors는 유지 | 전부 적용 |
+| 유지 | CSRF 동기화 토큰 + Origin 정확 일치, 로그인 시 세션 재발급, 로그아웃 시 폐기, 7일 유휴·14일 절대 만료, Argon2id, 소유권 404, 업무 규칙 | 동일 |
 
-## HTTPS 선택과 제약
+**쿠키 이름을 포트로 정한 이유:** 쿠키는 포트별로 격리되지 않는다. 그래서 `s.jedutools.io`의 다른 포트에 있는 앱이 같은 `pomodoro.sid` 이름을 쓰면 서로 덮어쓴다. 이름이 달라도 브라우저는 같은 호스트의 모든 포트로 쿠키를 보내므로, **다른 포트의 앱 서버가 이 쿠키를 받을 수 있다**. 이 위험은 공유 호스트 HTTP 배포의 한계로 기록한다.
 
-최종 경로는 브라우저 https://s.jedutools.io:34153 → JCloud 포워딩 → VM:443의 TLS 프록시 → app:3000이다. 단순 TCP 포워딩 자체는 TLS 종단/인증서 제공을 뜻하지 않는다.
+**HTTP 보안 제한:** 비밀번호, 세션 쿠키, 학습 데이터가 암호화되지 않은 채 전송된다. 같은 네트워크에서 도청하거나 중간에서 변조할 수 있다. 시연 계정에는 다른 곳에서 쓰지 않는 비밀번호를 사용한다. Notification API는 비보안 컨텍스트에서 권한이 거부될 수 있다. 이때 탭 제목, 완료 기한 표시, 알림음은 그대로 동작하도록 구현되어 있다(로컬 비보안 컨텍스트에서 확인, §5).
 
-- JCloud가 인스턴스별 TLS 종단/인증서 서비스를 제공한다면 정확한 연결 방식과 전달 헤더를 확인한다. 현재 제공 여부를 입증할 자료는 없다.
-- VM에서 TLS를 처리하려면 s.jedutools.io에 유효한 인증서와 사용 권한이 필요하다. 공유 도메인의 다른 포트에서 인증서가 보인다고 개인 키를 사용할 수 있는 것은 아니다. 인증서는 포트 번호가 아닌 호스트 이름에 대해 검증된다.
-- Let's Encrypt HTTP-01은 **외부 80**에서 검증한다. 24153→VM80은 그 조건을 만족하지 않는다. TLS-ALPN-01도 외부 443이 필요하므로 34153→VM443만으로 자동 발급할 수 있다고 가정하지 않는다.
-- DNS-01은 도메인 TXT 레코드 또는 위임된 검증 영역 권한이 필요하다. 본인 도메인을 준비하더라도 A/CNAME만 설정하면 도메인 검증 권한 문제가 해결되는 것은 아니다. 본인 도메인의 DNS-01 발급과 갱신이 가능하면 비표준 HTTPS 포트로 제공하는 대안이 된다.
-- 자체 서명은 별도 신뢰 설정 없는 외부 브라우저에서 경고가 나므로 정상 공개 HTTPS 완료로 보고하지 않는다.
-- 공유 s.jedutools.io는 쿠키가 포트별로 격리되지 않는다. 앱/계정 격리와 브라우저 신뢰 측면에서도 별도 호스트 이름을 제공받는 방식이 바람직하다. 고유 호스트 제공 가능 여부를 JCloud 운영자에게 확인한다.
+## 3. GitHub 전달 — 승인 후
 
-확인 요청: JCloud TLS 종단 제공 여부, 사용 가능한 전용 호스트 이름, 인증서 전달/갱신 방법, DNS 검증 위임 가능 여부. 결정 전 인증서 설치·프록시 서비스 추가는 진행하지 않는다.
+- 원격: `origin = https://github.com/Jaehyeon3543/Pomodoro.git`. 공개 여부와 서버의 clone 방식은 사용자와 확정한다.
+- 공개 저장소이면 HTTPS로 익명 clone한다. 비공개이면 서버 전용 읽기 전용 deploy key를 쓴다. 토큰을 URL에 넣거나 개인 키를 서버에 복사하지 않는다.
+- push 전에 다음을 확인한다.
+  - `git status --short`, `git diff --check`.
+  - 비밀값, 실제 계정 정보, `.env*`, DB, 키가 커밋에 없는지 확인한다(`.gitignore`가 `.env.*`, `*.sqlite*`, `*.pem`, `*.key`를 제외한다).
+  - 배포할 SHA를 기록한다.
 
-근거: [Let's Encrypt Challenge Types](https://letsencrypt.org/docs/challenge-types/), [Express proxy 설정](https://expressjs.com/en/guide/behind-proxies/), [express-session 쿠키](https://expressjs.com/en/resources/middleware/session/).
-
-## 운영 환경변수
-
-| 변수 | 값/설명 |
-| --- | --- |
-| NODE_ENV | production (기본 Compose 고정) |
-| HOST / PORT | 0.0.0.0 / 3000 (컨테이너 내부) |
-| DB_PATH | /app/data/pomodoro.sqlite |
-| SESSION_SECRET | 서버에서 새로 생성한 32바이트 이상 임의 시크릿. 컨테이너 재생성 때 동일 값 유지 |
-| APP_ORIGINS | https://s.jedutools.io:34153 또는 최종 확정 전용 HTTPS 주소. 스킴/포트 포함, 경로/마지막 / 없음 |
-| TRUST_PROXY | Express에서 실제 보이는 신뢰 프록시의 정확한 IP. 방식 확정 전에는 비워 둔다 |
-| DEV_CONTAINER_HTTP | 운영에서 설정 금지 |
-
-TLS 프록시는 Host(외부 포트 포함)를 보존하고 X-Forwarded-Proto를 실제 HTTPS에 맞춰 **덮어써야** 한다. 클라이언트 제공 값을 그대로 중계하지 않는다. TRUST_PROXY=true/1 전체 신뢰는 사용하지 않는다. VM 프록시의 loopback 접근도 Docker NAT 후 Express가 보는 주소는 bridge gateway일 수 있으므로 TRUST_PROXY=loopback을 무조건 지정하지 않는다. 전용 Docker 네트워크에서 프록시 IP를 고정하는 방법 또는 실제 관찰한 주소로 좁혀 설정한다.
-
-운영 HTTPS 판단이 정상이어야 Secure/HttpOnly/SameSite=Lax의 __Host-pomodoro.sid 쿠키가 발급된다. 동일 Express에서 Vue와 API를 제공하므로 CORS 추가가 필요 없다. 변경 API는 정확한 APP_ORIGINS + 세션별 X-CSRF-Token을 요구하며 외부 포트 34153을 생략하면 실패한다.
-
-## GitHub 전달 — 승인 후
-
-1. docs/report/와 미추적 문서는 해당 작성자가 검토하여 별도 커밋한다. 비밀값·실제 계정 정보가 없는지 확인한다.
-2. `git status --short`, `git diff --check` 확인. 원격 URL이 없다면 아래 placeholder를 실제 저장소 주소로 바꾼다. 원격 추가/push는 아직 수행하지 않았다.
+## 4. VM HTTP 배포 명령 — 승인 후
 
 ```bash
-git remote add origin <GITHUB_REPOSITORY_URL>
-git push -u origin main
-git rev-parse HEAD
-```
+# 이 컴퓨터에서
+ssh -o IdentitiesOnly=yes -i ~/.ssh/LeeJaeHyeon.pem jcloud-pomodoro
 
-.gitignore/.dockerignore는 .env, DB/WAL, 키, node_modules, 빌드 결과를 제외한다. .env.production도 제외된다. .env.example만 저장소에 둔다. TLS 인증서/개인 키는 저장소 밖 서버 경로에 보관한다. 비공개 GitHub 접근은 서버에 별도 읽기 전용 deploy key 등을 설정하며 개인 SSH 키/토큰을 URL에 넣지 않는다.
+# VM에서: 사전 확인 (읽기 전용)
+sudo -n docker ps -a; ss -ltn; df -h /; free -m
 
-## VM 신규 운영 배포 명령 — 사용자 승인 후
+mkdir -p ~/apps && cd ~/apps
+git clone https://github.com/Jaehyeon3543/Pomodoro.git pomodoro    # 접근 방식 확정 후
+cd pomodoro && git checkout <APPROVED_SHA>
 
-다음은 배포 단계에서 사용할 명령이다. 기존 앱이 이미 있다면 먼저 상태/볼륨을 확인하고 디렉터리와 프로젝트 이름을 재사용할지 결정한다. 새 프로젝트 pomodoro-prod는 새 볼륨 pomodoro-prod_app-data를 사용한다.
-
-```bash
-ssh -i ~/.ssh/LeeJaeHyeon.pem jcloud-pomodoro
-mkdir -p ~/apps
-cd ~/apps
-git clone <GITHUB_REPOSITORY_URL> pomodoro
-cd pomodoro
-git checkout <APPROVED_COMMIT_SHA>
+# 서버 전용 환경 파일: 시크릿은 출력하지 않고, 이미 있으면 다시 만들지 않는다
 umask 077
-printf 'SESSION_SECRET=' > .env.production
-openssl rand -hex 48 >> .env.production
-printf '%s\n' 'APP_ORIGINS=https://s.jedutools.io:34153' 'TRUST_PROXY=' >> .env.production
-sudo docker compose --env-file .env.production -p pomodoro-prod build app
+test -e .env.production || {
+  printf 'SESSION_SECRET=%s\n' "$(openssl rand -hex 48)"
+  printf '%s\n' 'APP_ORIGINS=http://s.jedutools.io:44153' 'HTTP_PUBLISH_IP=10.0.4.153' 'TRUST_PROXY='
+} > .env.production
+
+C="sudo docker compose -p pomodoro-prod --env-file .env.production -f compose.yaml -f deploy/compose.http.yaml"
+$C config --quiet
+$C up -d --build
+$C ps; $C logs --tail=50 app
+curl -s -o /dev/null -w '%{http_code}\n' http://10.0.4.153:3000/
 ```
 
-시크릿은 파일에만 쓰고 터미널에 출력하지 않는다. 같은 파일이 이미 있으면 위 생성 명령을 다시 실행하여 덮어쓰지 않는다. 최종 TLS가 다른 호스트면 APP_ORIGINS를 수정한다. 현재 운영 환경변수의 HTTPS 주소는 최종 승인 전 후보이며 인증서가 준비됐다는 의미가 아니다.
+- DB는 새 이름 있는 볼륨 `pomodoro-prod_app-data`에 서버 시작 시 자동으로 만들어진다. 로컬 `data/`와 test DB는 복사하지 않는다.
+- 시연 계정은 UI에서 가입한다. 시드 CLI는 필요할 때만, Git 밖의 환경변수로 실행한다.
+- 컨테이너 재생성: `$C up -d --force-recreate`. 같은 프로젝트·볼륨·`.env.production`을 사용한다.
+- **금지:** `down -v`, `volume prune`, `system prune`, 다른 컨테이너 중지·삭제, SSH 7777/14153 변경.
+- **되돌리기:** `$C down`. 볼륨은 남는다.
 
-우선 HTTP 포워딩만 확인할 경우:
+## 5. 검증
 
-```bash
-sudo docker compose --env-file .env.production -p pomodoro-prod -f compose.yaml -f deploy/compose.jcloud-check.yaml up -d
-sudo docker compose --env-file .env.production -p pomodoro-prod logs --tail=50 app
-curl -i http://10.0.4.153:3000/api/auth/me
-```
+**로컬(완료, 2026-12-18):**
+- 같은 Compose 조합(`compose.yaml` + `deploy/compose.http.yaml`)을 Docker로 실행했다. 공개 주소는 127.0.0.1:3917이었다.
+- `scripts/http-smoke.mjs` 1단계, 재생성 후 단계, 비보안 컨텍스트(`http://pomodoro.test:3917`) Chromium 화면 흐름이 모두 통과했다. 상세 결과는 docs/test-results.md에 있다.
 
-다른 컴퓨터에서:
+**외부(배포 후):**
+1. 다른 컴퓨터에서 `node scripts/http-smoke.mjs http://s.jedutools.io:44153 <저장소 밖 상태 파일>`을 실행한다. 확인 항목은 다음과 같다.
+   - 정적 화면 4개 경로
+   - 쿠키 속성
+   - 다른 Origin의 요청이 403으로 거절되는지
+   - 가입·로그인·세션 재발급
+   - 목표·집중·복원
+   - 타인 리소스 접근 404와 데이터 불변
+   - 보관된 목표 DELETE 409
+   - 로그아웃 후 이전 쿠키 401
+2. 외부 브라우저에서 다음 화면 흐름을 확인한다.
+   - 직접 URL 접속과 새로고침
+   - 가입 후 자동 로그인
+   - 목표 생성·수정·삭제·보관·재활성화
+   - 집중 시작 후 새로고침 복원
+   - 25분 뒤 명시적 완료, 메모 작성, 재로그인 시 복귀
+   - 탭 제목과 완료 기한 표시
+   - 취소 사유와 재접속 안내
+3. `$C up -d --force-recreate` 후 `node scripts/http-smoke.mjs ... --after-recreate`로 같은 쿠키와 데이터가 유지되는지 확인하고, 브라우저에서 메모가 남아 있는지 확인한다.
+4. healthcheck는 TCP 수신만 확인한다. 그래서 healthy 상태만으로 정상이라고 판정하지 않는다. SHA, 날짜, 외부 URL, 실행 명령, 결과를 기록하고, 쿠키·비밀번호 원문은 남기지 않는다.
 
-```bash
-curl --max-time 10 -i http://s.jedutools.io:44153/api/auth/me
-```
+## 6. HTTPS 가능 여부 (조사 대상, 미적용)
 
-예상은 HTTP 400 / HTTPS_REQUIRED. 이 단계에서는 비밀번호를 입력하지 않는다. 200 화면·로그인·세션 쿠키를 HTTP에서 확인하는 절차가 아니다. 보안 조건을 유지한 사전 네트워크 확인만 수행한다.
+- JCloud의 TCP 포워딩이 TLS 종단이나 인증서 제공을 뜻하지는 않는다.
+- 공유 도메인 `s.jedutools.io` 인증서와 개인 키를 쓸 권한은 확인되지 않았다.
+- Let's Encrypt HTTP-01은 외부 80, TLS-ALPN-01은 외부 443에서 검증한다. 따라서 24153→80이나 34153→443 포워딩만으로는 자동 발급 조건을 충족하지 않는다.
+- DNS-01은 TXT 레코드 권한이 있는 전용 도메인이 필요하다. 가능하다면 `https://<전용도메인>:34153` → VM 443 TLS 프록시 → app:3000 구조가 된다. 이 경우 `HTTP_DEPLOYMENT`를 제거하고, `APP_ORIGINS`(https), `TRUST_PROXY`(실제 프록시 IP, Docker 게이트웨이 확인), 앱 포트의 loopback 공개를 함께 바꿔야 한다. 그러면 쿠키는 자동으로 `__Host-` + Secure로 돌아간다.
+- 자체 서명 인증서는 일반 외부 브라우저에서 정상 HTTPS로 보고하지 않는다.
+- JCloud 운영자에게 확인할 것: TLS 종단 제공 여부, 전용 호스트명, 인증서 전달 방법, DNS 검증 위임 가능 여부.
 
-DB는 빈 볼륨에서 서버 시작 시 자동 생성된다. 스키마/도메인/인증 세션이 같은 DB에 생성되며 재시작/재생성 후 동일 프로젝트 이름과 시크릿·볼륨을 유지한다. 처음에는 UI 가입으로 새 운영 계정을 만든다. 로컬 test001~004나 그 DB를 복사하지 않는다. 시연 데이터가 필요하면 HTTPS 준비 후 별도 서버 환경변수로 기존 seed CLI를 실행하고 실제 비밀번호는 Git 밖에서 관리한다.
+근거: [Let's Encrypt Challenge Types](https://letsencrypt.org/docs/challenge-types/), [Express behind proxies](https://expressjs.com/en/guide/behind-proxies/), [express-session cookie](https://expressjs.com/en/resources/middleware/session/), [MDN Secure contexts](https://developer.mozilla.org/en-US/docs/Web/Security/Secure_Contexts).
 
-최종 TLS 프록시를 준비한 다음 임시 공개를 제거하는 앱 명령:
-
-```bash
-sudo docker compose --env-file .env.production -p pomodoro-prod -f compose.yaml up -d --force-recreate app
-```
-
-이 명령만으로 TLS가 생성되지는 않는다. 승인된 인증서/프록시 설정·정확한 TRUST_PROXY를 함께 구성해야 한다. localhost 앱 포트와 TLS 프록시 연결을 확인한 후 443 공개를 검증한다. SSH 7777/외부14153은 변경하지 않는다. ufw나 보안 그룹 변경은 기존 규칙을 점검한 뒤 필요한 웹 포트만 적용한다.
-
-## 최종 검증
-
-1. `curl -I https://s.jedutools.io:34153/`에서 신뢰된 인증서·HTML 응답을 확인한다. -k를 성공 판정에 사용하지 않는다. /goals와 /history 직접 접근도 200이어야 한다.
-2. `curl -i https://s.jedutools.io:34153/api/auth/me`는 미인증 401, CSRF·서버 시각 헤더, Secure/HttpOnly/SameSite=Lax 쿠키를 확인한다. 인증서/시크릿/쿠키 원문은 공개 로그에 남기지 않는다.
-3. 외부 브라우저에서 신규 가입/로그인→목표→시작→복원→완료→메모→재로그인을 확인한다. 실제 시간 대기를 생략한 시연이면 CLI 준비 데이터 사용 여부를 기록한다.
-4. 허용 출처와 토큰 없는 변경 거절, 타인 리소스404, 보관 목표 DELETE409를 확인한다. 임의 X-Forwarded-Proto로 공개 HTTP를 우회할 수 없어야 한다.
-5. 같은 프로젝트/볼륨/시크릿으로 앱 컨테이너 재생성 후 목표·메모·기존 로그인 유지 확인. `down -v`, volume prune, system prune은 실행하지 않는다.
-6. healthcheck는 TCP 수신 확인이므로 healthy만으로 외부 HTTPS·로그인 성공을 판정하지 않는다. 디스크/메모리·로그를 확인하고 SHA/검증 날짜/외부 URL을 기록한다.
-
-4GB RAM/약16GB 여유는 현재 단일 앱의 빌드/실행을 시도할 수 있는 규모다. 실제 서버 이미지 빌드와 사용량은 배포 승인 후 확인하며, 빌드 중 자원 부족 시 로컬 빌드 이미지 전달을 검토한다. 다른 서비스/컨테이너는 삭제하지 않는다.
+`deploy/compose.jcloud-check.yaml`은 HTTPS 우선 검토 때 만든 포트 도달 확인 전용 파일이다. production을 유지하므로 HTTP 요청에 400을 돌려준다. HTTP 배포에는 `deploy/compose.http.yaml`을 사용한다.

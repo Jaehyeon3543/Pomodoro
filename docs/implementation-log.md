@@ -183,3 +183,23 @@
 - 로그인 만료 안내: 로그인·/auth/me 성공 시 localStorage `pomodoro.signedIn`을 기록하고, 직접 로그아웃 및 사용 중 401 처리 시 지운다. 앱을 열 때 /auth/me가 401인데 이 표시가 남아 있으면 로그인 폼에 "로그인 유지 시간이 지나 로그아웃되었어요. 다시 로그인하면 이어서 학습할 수 있어요."를 보여 준다. 서버 측 7일 유휴/14일 절대 만료 정책은 변경하지 않았다. 다른 탭에서 로그아웃한 뒤 이 탭을 새로 여는 경우 등은 구분하지 못할 수 있다(표시는 인증 정보가 아닌 안내용).
 - 하단 "최신 상태 확인" 버튼 제거: 상태는 이미 30초 주기·탭 복귀·포커스·온라인 복귀 시 자동 재조회된다. 오류 안내의 "상태 다시 조회" 버튼은 유지한다.
 - README 개발 실행 안내와 docs/manual-verification.md 기대 결과를 UX-1~5에 맞게 갱신했다.
+
+## 명시적 HTTP 배포 모드 (2026-12-18, Claude Code — JCloud 배포 인계 후)
+
+- 배경: 사용자가 HTTP를 먼저 배포하는 방향을 정했다. 기본 production은 HTTPS Origin, `__Host-`+Secure 쿠키, HTTP 400을 강제하므로 외부 HTTP에서는 동작하지 않는다.
+- backend/src/config.js: `HTTP_DEPLOYMENT=1`을 추가했다.
+  - production에서만 허용한다. development·test나 `DEV_CONTAINER_HTTP`와 함께 쓰면 거절한다.
+  - 정확한 http Origin 1개만 허용하고, `TRUST_PROXY`를 지정하면 거절한다.
+  - 새 플래그 `secure`(= production && !httpDeployment)를 둔다.
+  - 쿠키 이름은 Secure면 `__Host-pomodoro.sid`, HTTP 배포면 `pomodoro-<공개포트>.sid`, 개발이면 `pomodoro.sid`다.
+- backend/src/app.js, routes/auth.js:
+  - HSTS, CSP upgrade-insecure-requests, HTTPS 강제, 쿠키 Secure, 로그아웃 clearCookie를 `config.production` 대신 `config.secure` 기준으로 바꿨다. 기본 production의 동작은 같다.
+  - HTTP 배포 모드에서는 helmet COOP를 끈다. 로컬 비보안 컨텍스트 브라우저 점검에서 브라우저가 이 헤더를 무시하면서 페이지마다 콘솔 오류를 남기는 것을 발견했다.
+- deploy/compose.http.yaml: production + HTTP_DEPLOYMENT, `APP_ORIGINS` 필수, `TRUST_PROXY` 비움, 포트 `!override` `${HTTP_PUBLISH_IP}:${HTTP_PUBLISH_PORT:-3000}:3000`.
+- scripts/http-smoke.mjs: 실행 중인 서버(로컬 Docker 또는 JCloud)에 대한 HTTP 배포 점검.
+  - 1단계 점검 항목: 화면 경로, 쿠키 속성, CSRF Origin, 가입·로그인·세션 재발급, 목표·집중·복원, 타인 404와 데이터 불변, 보관 DELETE 409, 로그아웃 폐기.
+  - `--after-recreate`: 같은 쿠키와 데이터가 유지되는지 확인한다.
+  - 쿠키와 비밀번호를 출력하지 않는다. 상태 파일은 저장소 밖에 0600 권한으로 둔다.
+- 변경하지 않음: API 21개, DB, 비밀번호·소유권·시간·메모 규칙, Vue 화면(UX-1~5), 기본 compose.yaml, Dockerfile.
+- docs/jcloud-deployment.md를 HTTP 우선 절차로 갱신했고 README 환경변수·Docker 절에 반영했다.
+- 아직 하지 않음: JCloud 서버 변경, GitHub push. 사용자 승인 대기.
