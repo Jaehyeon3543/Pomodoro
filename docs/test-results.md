@@ -132,3 +132,14 @@ npm 최초 조회는 샌드박스 DNS EAI_AGAIN으로 실패했고, 승인된 �
 - `npm test`: **43개 통과, 실패/스킵 0**. QA-01 무이력 보관 삭제 거절과 QA-02 25개 미인증 세션 생성/쿠키 재사용/7일 후 일괄 정리/이후 정상 로그인 포함.
 - `node --test --test-isolation=none backend/tests/session-store.test.js`: **7개 통과**. 유휴/절대 만료 sweep, 유효 세션 보존, 폐기 표식 만료, 늦은 저장/활동의 세션 부활 거절.
 - `node --test --test-isolation=none backend/tests/server.test.js`: **2개 통과**. 별도 프로세스 시작 전에 준비한 만료 행이 기동 후 제거됨을 확인. 실제 1시간 대기는 하지 않았으며 주기 타이머는 코드로 연결하고 동일 prune 메서드를 주입 시계로 검증했다.
+
+## Docker 재검증 결과 (2026-12-18)
+
+| 실행 명령 | 실제 결과 |
+| --- | --- |
+| `docker version` | 종료 0, 클라이언트/서버 29.9.3, linux/amd64 |
+| `docker compose -p pomodoro-qa build app` | 종료 0, pomodoro-qa-app 빌드 성공. npm ci 및 native 모듈 실행·Vue 빌드 성공 |
+| `node scripts/docker-smoke.mjs` | 종료 0. Vue 정적 응답·가입/로그인·목표 생성·컨테이너 재생성 후 인증/목표 영속성·QA-01 DELETE 409 확인 |
+| `git diff --check` | 통과 |
+
+테스트 컨테이너는 localhost 임시 포트와 별도 무작위 이름 볼륨 사용. 종료 시 생성한 테스트 컨테이너/볼륨만 정리했다. Docker local HTTP 검증이며 운영 HTTPS 프록시/인증서/JCloud/Compose 전체 운영 기동을 확인한 것은 아니다. 과거 Docker 데몬 연결 실패 기록은 당시 결과로 보존하고 본 항목으로 최신 상태를 정정한다.

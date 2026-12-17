@@ -122,3 +122,10 @@
 - backend/src/middleware/session-store.js의 pruneExpired()가 요청 재방문 없이도 유휴/절대 만료 행을 삭제한다. 정리와 폐기 표식 생성은 BEGIN IMMEDIATE 트랜잭션으로 수행한다. 유효 세션은 보존하며 늦은 set/touch로 부활하지 않는다. 만료된 폐기 표식도 제거한다.
 - backend/src/server.js에서 시작 시 즉시 실행하고 매시간 실행한다. 타이머는 unref하며 종료/시작 실패 시 해제하고, 주기 작업 실패는 민감 정보 없이 SESSION_CLEANUP_FAILED로 기록한다.
 - 인증 전 CSRF 부트스트랩 세션 생성은 유지한다. 쿠키 없는 25회 요청이 서로 다른 세션 25개를 만드는 것은 예상 동작이며 쿠키 재사용 시 같은 행을 사용한다. 미인증 세션은 최대 7일 후 정리 대상이고, 물리 삭제는 다음 주기(최대 약 1시간 추가) 또는 재기동 시 처리한다. 폐기 표식은 정리 시점부터 14일 추가 보관된다. 즉시 행 수 상한이나 로그인 제한 기능을 추가한 것은 아니다.
+
+## Docker 재확인 및 실행 검증 (2026-12-18)
+
+- Docker 데몬 재연결 성공: Docker Desktop 서버/클라이언트 29.9.3, linux/amd64.
+- `docker compose -p pomodoro-qa build app` 성공. Node 24.21.0 이미지에서 npm ci, SQLite/Argon2id native 로딩 및 Vue 빌드 통과.
+- scripts/docker-smoke.mjs는 무작위 이름/포트/시크릿과 전용 볼륨을 사용하는 재현 스크립트다. Vue 정적 응답, 가입/로그인, 목표 생성, 컨테이너 삭제/재생성 후 기존 쿠키 인증 및 목표 데이터 유지, 보관 목표 DELETE 거절을 확인했다. 사용한 컨테이너/볼륨은 finally에서 정리했다. 실제 로컬 DB/계정은 사용하지 않았다.
+- README의 과거 Docker 연결 실패/미검증 상태를 갱신했다. 실제 외부 TLS/JCloud는 계속 미실행이다. docs/report/는 변경하지 않았다.

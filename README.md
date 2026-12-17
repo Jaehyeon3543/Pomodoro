@@ -2,7 +2,7 @@
 
 학습을 잠시 쉬었더라도 지난 완료 기록과 다음 행동 메모를 확인하고, 자신의 속도로 다시 시작할 수 있도록 돕는 개인 학습 서비스입니다.
 
-**P0(F-01~F-06) 소스 구현 완료:** Vue 화면과 승인된 21개 API를 연결했습니다. 로컬 빌드·핵심 API 테스트·Chromium 데스크톱/모바일 흐름을 확인했습니다. **Docker 이미지 실행·볼륨 재생성·외부 HTTPS·JCloud 배포는 아직 미검증**입니다.
+**P0(F-01~F-06) 소스 구현 완료:** Vue 화면과 승인된 21개 API를 연결했습니다. 로컬 빌드·핵심 API 테스트·Chromium 데스크톱/모바일 흐름을 확인했습니다. Docker 이미지 빌드·로컬 컨테이너 실행·재생성 후 데이터/인증 영속성도 확인했습니다. **외부 HTTPS·JCloud 배포는 아직 미검증**입니다.
 
 ## 기능과 규칙
 
@@ -143,7 +143,7 @@ npm run test:browser
 
 ## Docker
 
-**구성 작성 및 Compose 구문 확인 완료. 이 환경에서는 Docker 데몬 연결이 실패하여 이미지 빌드·컨테이너 실행은 미검증입니다.** Docker Engine/Desktop과 Compose가 실행 중인 환경에서 아래를 확인해야 합니다.
+**2026-12-18 로컬 Docker 데몬 연결·이미지 빌드·컨테이너 실행 및 재생성 후 DB/인증 유지 확인 완료.** 외부 HTTPS/JCloud는 별도 검증 대상입니다. Docker Engine/Desktop과 Compose가 실행 중인 환경에서 다음 명령으로 실행합니다.
 
 로컬 HTTP 시연은 명시적인 로컬 override를 사용합니다.
 
@@ -167,6 +167,13 @@ docker compose -f compose.yaml -f compose.local.yaml down
 ```
 
 SQLite·인증 세션은 `app-data` 볼륨의 `/app/data/pomodoro.sqlite`에 함께 저장합니다. **`down -v`는 데이터를 삭제하므로 보존할 데이터가 있을 때 사용하지 마세요.** 시연 계정은 UI에서 가입해도 되고, 준비한 환경변수를 전달해 `docker compose ... exec -e DEMO_USERNAME -e DEMO_PASSWORD app node backend/src/db/seed.js`로 생성할 수 있습니다.
+
+자동화한 격리 컨테이너 확인을 재현하려면 다음을 실행합니다. 무작위 이름의 테스트 컨테이너/볼륨을 생성하고, 확인 후 해당 자원만 삭제합니다. 제품 DB는 사용하지 않습니다.
+
+```bash
+docker compose -p pomodoro-qa build app
+node scripts/docker-smoke.mjs
+```
 
 운영은 `compose.yaml`만 사용하고 `.env`의 `APP_ORIGINS`를 실제 HTTPS 주소, `TRUST_PROXY`를 실제 프록시 IP로 설정합니다. HTTPS 역방향 프록시와 인증서는 별도 구성해야 합니다. 로컬 override를 공개 배포에 사용하지 않습니다. Docker 이미지에 비밀값·로컬 DB를 넣지 않고 비루트 사용자로 실행합니다.
 
