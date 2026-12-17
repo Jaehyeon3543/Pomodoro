@@ -44,3 +44,7 @@ npm 최초 조회는 샌드박스 DNS EAI_AGAIN으로 실패했고, 승인된 �
 
 - `node --test --test-isolation=none backend/tests/auth-service.test.js`: **7개 통과**.
 - 해시 저장/공개 응답, 대소문자 중복/로그인, 이모지 비밀번호 14·15·128·129 경계, 공백 보존/확인 불일치, ID 경계/타입/추가 필드, 계정 없음과 오인증 동일 오류, 동시 가입 한 건 저장을 확인했다.
+
+## 설정 검증
+
+- `node --test --test-isolation=none backend/tests/config.test.js`: **4개 통과**. 개발 기본값, 시크릿/포트/모드 오류, 운영 HTTPS·프록시 설정, 개발 HTTP 외부 바인딩·출처 거절 확인.
