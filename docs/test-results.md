@@ -260,3 +260,9 @@ npm 최초 조회는 샌드박스 DNS EAI_AGAIN으로 실패했고, 승인된 �
 - Chromium: `CHROMIUM_PATH=/home/wogus3543/.cache/ms-playwright/chromium-1148/chrome-linux/chrome`를 지정한 `npm run test:browser`, `node scripts/p1-browser-smoke.mjs`, `node scripts/timer-browser-smoke.mjs` 모두 종료0. 실제 스피커/OS 알림 출력 검증을 뜻하지 않는다.
 - 문서4개 Markdown 검사와 `git diff --check` 통과. AGENTS.md에 사용자 승인된 가변 시간/휴식 규칙과 Claude 배포 책임을 반영했다.
 - 미실행: 이번 변경 이미지 Docker 빌드·볼륨 재생성·실제 JCloud/HTTPS·Safari/Firefox·실제 모바일 기기·운영 데이터 마이그레이션. 과거 Docker 성공 기록과 이번 변경 검증을 구분한다.
+
+## 사이트 사용 가이드 검증 (2026-12-18)
+
+- `npm run build -w frontend -- --logLevel error`: 종료0.
+- `CHROMIUM_PATH=/home/wogus3543/.cache/ms-playwright/chromium-1148/chrome-linux/chrome node scripts/timer-browser-smoke.mjs`: 종료0/PASS. 주 메뉴→/guide,7단계, FAQ 열기, 새로고침 유지, 대시보드 링크, 뒤로가기·앞으로가기,1440/1024/820/768/390px 페이지 가로 넘침 없음. 기존 개인설정·완료→메모→휴식→복원→이어가기/종료도 통과. 임시 DB만 사용.
+- `git diff --check`: 통과. 정적 프론트 안내 추가로 백엔드 테스트는 재실행하지 않았다. 실제 모바일 기기/타 브라우저·운영 배포는 미실행.

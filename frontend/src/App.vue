@@ -4,6 +4,7 @@ import { useRoute, useRouter } from 'vue-router';
 import AuthView from './views/AuthView.vue';
 import HistoryView from './views/HistoryView.vue';
 import StatisticsView from './views/StatisticsView.vue';
+import GuideView from './views/GuideView.vue';
 import ReturnFeedback from './components/ReturnFeedback.vue';
 import BrandMark from './components/BrandMark.vue';
 import AppIcon from './components/AppIcon.vue';
@@ -82,7 +83,7 @@ watch(() => session.value ? `${session.value.id}:${focusPhase.value}` : '', (nex
 watch(() => rest.value ? `${rest.value.id}:${restReady.value}` : '', (next, prev) => {
   if (rest.value && next === `${rest.value.id}:true` && prev === `${rest.value.id}:false`) alertBreakReady();
 });
-const nav = [{ view: 'home', icon: 'grid', label: '대시보드' }, { view: 'goals', icon: 'target', label: '학습 목표' }, { view: 'history', icon: 'history', label: '학습 기록' }, { view: 'statistics', icon: 'calendar', label: '학습 통계' }];
+const nav = [{ view: 'home', icon: 'grid', label: '대시보드' }, { view: 'goals', icon: 'target', label: '학습 목표' }, { view: 'history', icon: 'history', label: '학습 기록' }, { view: 'statistics', icon: 'calendar', label: '학습 통계' }, { view: 'guide', icon: 'book', label: '사용 가이드' }];
 
 // Remembers that this browser was signed in, so a later 401 on open can be
 // explained as an expired login rather than shown as a blank login form.
@@ -316,6 +317,7 @@ onBeforeUnmount(() => { clearInterval(ticker); clearInterval(poller); document.r
         <section v-else class="panel"><EmptyState :icon="tab === 'ACTIVE' ? 'target' : 'archive'" :title="tab === 'ACTIVE' ? '활성 목표가 없어요' : '보관된 목표가 없어요'" copy="필요할 때 나만의 속도로 학습을 이어가세요." /></section>
       </template>
       <StatisticsView v-else-if="view === 'statistics'" :revision="revision" @error="handleError" />
+      <GuideView v-else-if="view === 'guide'" />
       <HistoryView v-else-if="view === 'history'" :goals="goals" :contexts="contexts" :goal-id="historyGoal" :revision="revision" :busy="busy" @filter="historyGoal = $event" @note="record => open({ type: 'note', record })" @error="handleError" />
       <div v-else class="focus-page"><button class="text-button back-link" @click="go('home')"><AppIcon name="arrow" :size="17" />대시보드로 돌아가기</button><h1 class="sr-only">집중 화면</h1><StudyTimer full :goal="currentGoal" :session="session" :rest="rest" :focus-minutes="preferences.focusMinutes" @stop-break="decideRest('stop')" @continue-break="decideRest('continue')" :now="now" :busy="busy" @start="start" @cancel="open({ type: 'cancel' })" @complete="finish('complete')" /></div>
       <footer><p>이음 <span>·</span> 나의 속도로 이어가는 학습</p></footer>

@@ -24,6 +24,23 @@ try {
   await page.goto(base);await page.getByRole('button',{name:'회원가입',exact:true}).click();
   const password=randomBytes(18).toString('hex');await page.getByLabel('사용자 아이디').fill('timerbrowser');await page.getByLabel('비밀번호',{exact:false}).first().fill(password);await page.getByLabel('비밀번호 확인').fill(password);await page.getByRole('button',{name:'회원가입',exact:true}).click();
   await page.getByRole('heading',{name:'timerbrowser님, 다시 이어서 시작해요.'}).waitFor();
+  await page.getByRole('button',{name:'사용 가이드',exact:true}).click();
+  await page.getByRole('heading',{name:'사용 가이드',exact:true}).waitFor();
+  assert.equal(new URL(page.url()).pathname,'/guide');
+  assert.equal(await page.locator('.guide-steps > li').count(),7);
+  await page.getByText('시간이 끝났는데 완료 횟수가 늘지 않아요.',{exact:true}).click();
+  assert.equal(await page.locator('.guide-faq details').first().evaluate(el=>el.open),true);
+  await page.reload();await page.getByRole('heading',{name:'사용 가이드',exact:true}).waitFor();
+  for(const width of [1440,1024,820,768,390]) {
+    await page.setViewportSize({width,height:900});
+    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false,`guide overflow at ${width}px`);
+  }
+  await page.screenshot({path:'artifacts/guide-mobile.png',fullPage:true});
+  await page.getByRole('link',{name:'대시보드로 가기'}).click();
+  await page.getByRole('heading',{name:'timerbrowser님, 다시 이어서 시작해요.'}).waitFor();
+  await page.goBack();await page.getByRole('heading',{name:'사용 가이드',exact:true}).waitFor();
+  await page.goForward();await page.getByRole('heading',{name:'timerbrowser님, 다시 이어서 시작해요.'}).waitFor();
+  await page.setViewportSize({width:1440,height:1000});
   await page.getByRole('button',{name:'추가',exact:true}).click();await page.getByLabel('목표명').fill('가변 집중 테스트');await page.getByRole('button',{name:'저장',exact:true}).click();await page.getByRole('dialog').waitFor({state:'hidden'});
   await settings();
   for(const value of [15,25,40,50]){const button=page.getByRole('button',{name:`${value}분`,exact:true});await button.click();assert.equal(await button.getAttribute('aria-pressed'),'true');assert.equal(await page.getByLabel('집중 시간 직접 입력').inputValue(),String(value));}
