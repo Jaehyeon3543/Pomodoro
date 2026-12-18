@@ -266,3 +266,9 @@ npm 최초 조회는 샌드박스 DNS EAI_AGAIN으로 실패했고, 승인된 �
 - `npm run build -w frontend -- --logLevel error`: 종료0.
 - `CHROMIUM_PATH=/home/wogus3543/.cache/ms-playwright/chromium-1148/chrome-linux/chrome node scripts/timer-browser-smoke.mjs`: 종료0/PASS. 주 메뉴→/guide,7단계, FAQ 열기, 새로고침 유지, 대시보드 링크, 뒤로가기·앞으로가기,1440/1024/820/768/390px 페이지 가로 넘침 없음. 기존 개인설정·완료→메모→휴식→복원→이어가기/종료도 통과. 임시 DB만 사용.
 - `git diff --check`: 통과. 정적 프론트 안내 추가로 백엔드 테스트는 재실행하지 않았다. 실제 모바일 기기/타 브라우저·운영 배포는 미실행.
+
+## README 최신화 확인 (2026-12-18)
+
+- Python3 문서 점검: README 코드 펜스 짝·모든 로컬 Markdown 링크 대상 존재·1분 시연/32개 API/55개 테스트/v5/사용 가이드/계정 미생성 안내 포함 확인, PASS.
+- `git diff --check`: 통과. package.json, seed.js, Compose, 기존 검증 기록과 설명을 대조했다.
+- 문서만 갱신하여 앱 테스트·Docker 빌드·서버 접속·계정 생성·외부 배포는 실행하지 않았다.
