@@ -12,6 +12,8 @@ import { studyRoutes } from './routes/study.js';
 import { historyRoutes } from './routes/history.js';
 import { statisticsRoutes } from './routes/statistics.js';
 import { returnFeedbackRoutes } from './routes/return-feedback.js';
+import { breakRoutes } from './routes/breaks.js';
+import { accountRoutes } from './routes/account.js';
 import { domain } from './services/domain.js';
 
 export async function createApp({ config, db = openDatabase(config.dbPath), now = Date.now, onError = () => {} }) {
@@ -48,6 +50,8 @@ export async function createApp({ config, db = openDatabase(config.dbPath), now 
   const auth = await createAuthService(db, now);
   app.use('/api/auth', authRoutes({ auth, now, config }));
   app.use('/api', studyRoutes({ service: domain(db, now), auth, now, config }));
+  app.use('/api', breakRoutes({ db, auth, now, config }));
+  app.use('/api', accountRoutes({ db, auth, now, config }));
   app.use('/api', historyRoutes({ db, auth, now }));
   app.use('/api', statisticsRoutes({ db, auth, now }));
   app.use('/api', returnFeedbackRoutes({ db, auth, now, config }));

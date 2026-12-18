@@ -377,3 +377,7 @@
 ## 타이머 확장 작업 단위
 
 - breaks/current, 완료세션/break, breaks/id/continue·stop을 인증·CSRF와 함께 추가한다.
+
+## 타이머 확장 작업 단위
+
+- 앱에 계정/휴식API를 연결한다. 기존환경·HTTP/HTTPS·세션설정은 유지한다.
