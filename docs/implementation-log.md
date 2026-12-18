@@ -337,3 +337,7 @@
 ## 타이머 확장 작업 단위
 
 - GET account/profile·preferences와 PUT preferences를 인증/CSRF로 보호한다.
+
+## 타이머 확장 작업 단위
+
+- 새집중시 계정설정을 고정하고 유효집중/미결정휴식 중복을 거절한다. 만료정리를 가변시간 기준으로 변경.
