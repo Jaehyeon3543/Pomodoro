@@ -333,3 +333,7 @@
 ## 타이머 확장 작업 단위
 
 - 아이디·가입시각·완료수·저장된시간합계·마지막완료만 반환하며 비밀번호/세션정보는 제외한다.
+
+## 타이머 확장 작업 단위
+
+- GET account/profile·preferences와 PUT preferences를 인증/CSRF로 보호한다.
