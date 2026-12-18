@@ -1,37 +1,26 @@
-// 25-minute completion alert. Browsers allow sound and notification permission only
-// after a user gesture, so prepareAlerts() runs from the "집중 시작" click.
-let audio;
-
+import { prepareAudio, beep } from './alarm-audio.js';
+import { alarmPreferences } from './alarm-preferences.js';
 export function prepareAlerts() {
+  if(!alarmPreferences().alarmEnabled) return;
+  prepareAudio();
   try {
-    const AudioContext = window.AudioContext || window.webkitAudioContext;
-    if (AudioContext && !audio) audio = new AudioContext();
-    if (audio?.state === 'suspended') audio.resume().catch(() => {});
-  } catch { audio = undefined; }
-  try {
-    if ('Notification' in window && Notification.permission === 'default') Notification.requestPermission().catch(() => {});
-  } catch { /* notifications are optional */ }
+    if('Notification' in window&&Notification.permission==='default') Notification.requestPermission().catch(()=>{});
+  } catch { /* HTTP and unsupported browsers may not provide notifications. */ }
 }
-
-function beep() {
-  if (!audio || audio.state !== 'running') return;
-  const start = audio.currentTime;
-  [0, 0.35].forEach(offset => {
-    const tone = audio.createOscillator(), gain = audio.createGain();
-    tone.frequency.value = 880;
-    gain.gain.setValueAtTime(0.0001, start + offset);
-    gain.gain.exponentialRampToValueAtTime(0.2, start + offset + 0.02);
-    gain.gain.exponentialRampToValueAtTime(0.0001, start + offset + 0.25);
-    tone.connect(gain).connect(audio.destination);
-    tone.start(start + offset); tone.stop(start + offset + 0.3);
-  });
-}
-
-export function alertReady(goalTitle, deadline) {
-  try { beep(); } catch { /* sound is optional */ }
+function notify(title,body,tag) {
+  const p=alarmPreferences();if(!p.alarmEnabled)return;
+  try {beep(p.alarmVolume);} catch { /* optional audio */ }
   try {
-    if ('Notification' in window && Notification.permission === 'granted' && document.hidden) {
-      new Notification('25분 집중을 마쳤어요', { body: `${goalTitle ? goalTitle + ' · ' : ''}${deadline}까지 완료를 눌러야 기록돼요.`, tag: 'pomodoro-ready' });
-    }
-  } catch { /* notifications are optional */ }
+    if('Notification' in window&&Notification.permission==='granted'&&document.hidden) new Notification(title,{body,tag});
+  } catch { /* optional notification */ }
+}
+export function alertReady(goalTitle,deadline,minutes=25) {
+  notify(`${minutes}분 집중을 마쳤어요`,`${goalTitle?goalTitle+' · ':''}${deadline}까지 완료를 눌러야 기록돼요.`,'pomodoro-ready');
+}
+export function alertBreakReady() {
+  notify('휴식 시간이 끝났어요','다음 집중을 시작할지 선택해 주세요.','pomodoro-break-ready');
+}
+export function previewAlarm(value) {
+  if(!value.alarmEnabled)return;
+  prepareAudio();try {beep(value.alarmVolume);} catch { /* optional preview */ }
 }
