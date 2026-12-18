@@ -253,3 +253,10 @@ npm 최초 조회는 샌드박스 DNS EAI_AGAIN으로 실패했고, 승인된 �
 - 문서 점검: 사용자 설명서와 수동 절차에 프리셋/직접 입력·설정 저장·완료 유예·휴식 복원·이어가기/종료를 안내. Markdown 코드 펜스/내용 검사 및 git diff --check 통과. 앱은 직전55개/Chromium 회귀 결과를 유지하며 문서만 변경.
 
 - 문서 점검: Claude 인계에 추가 API·변경 파일·설계 변경 이유·DB 백업/자동 업그레이드·롤백 제약·실제 검증/미검증 범위를 정리. 배포 미실행. Markdown 코드 펜스/내용 검사 및 git diff --check 통과. 앱은 직전55개/Chromium 회귀 결과를 유지하며 문서만 변경.
+
+## 최종 상태 — 사용자 설정·휴식
+
+- 자동화: `npm test` 55/55 통과. `npm run build -w frontend -- --logLevel error` 종료0.
+- Chromium: `CHROMIUM_PATH=/home/wogus3543/.cache/ms-playwright/chromium-1148/chrome-linux/chrome`를 지정한 `npm run test:browser`, `node scripts/p1-browser-smoke.mjs`, `node scripts/timer-browser-smoke.mjs` 모두 종료0. 실제 스피커/OS 알림 출력 검증을 뜻하지 않는다.
+- 문서4개 Markdown 검사와 `git diff --check` 통과. AGENTS.md에 사용자 승인된 가변 시간/휴식 규칙과 Claude 배포 책임을 반영했다.
+- 미실행: 이번 변경 이미지 Docker 빌드·볼륨 재생성·실제 JCloud/HTTPS·Safari/Firefox·실제 모바일 기기·운영 데이터 마이그레이션. 과거 Docker 성공 기록과 이번 변경 검증을 구분한다.
