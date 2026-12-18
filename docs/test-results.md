@@ -247,3 +247,5 @@ npm 최초 조회는 샌드박스 DNS EAI_AGAIN으로 실패했고, 승인된 �
 - 같은 CHROMIUM_PATH의 `node scripts/p1-browser-smoke.mjs`: 종료0, PASS. 최신4개·페이지/상태/정렬·모바일 통계·3일 복귀 안내 유지.
 - 위 두 기존 회귀 스크립트의 제한된 샌드박스 실행은 HTTP listen EPERM으로 실패했다. 로컬 임시 서버 실행 권한을 적용한 재실행에서 모두 통과했다.
 - 실제 스피커·OS 알림, Safari/Firefox/실기기, 최신 이미지 Docker 빌드·JCloud 배포는 미실행. 운영 DB·배포 환경을 변경하지 않았다.
+
+- 문서 점검: README에 사용자 설정·휴식·가변 집계·DB v5·새 API·검증 명령을 반영. 브라우저 회귀 검증과 결과는 b977eb2에 별도로 기록. Markdown 코드 펜스/내용 검사 및 git diff --check 통과. 앱은 직전55개/Chromium 회귀 결과를 유지하며 문서만 변경.
