@@ -7,6 +7,7 @@ export const router = createRouter({
     { path: '/', name: 'home' },
     { path: '/goals', name: 'goals' },
     { path: '/history', name: 'history' },
+    { path: '/statistics', name: 'statistics' },
     { path: '/focus', name: 'focus' },
     { path: '/:pathMatch(.*)*', redirect: '/' },
   ],
