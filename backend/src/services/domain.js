@@ -1,4 +1,5 @@
 import { fail, ApiError } from './errors.js';
+import { recordReturnFeedback } from './return-feedback.js';
 export const FOCUS = 1500000, EXPIRY = 3300000;
 const iso = n => n == null ? null : new Date(n).toISOString();
 const goalJson = g => ({ id:g.id, title:g.title, status:g.status });
@@ -57,6 +58,7 @@ export function domain(db, now) {
         if(t>=s.started_at+EXPIRY) { expire(uid,t); return new ApiError(409,'SESSION_EXPIRED','집중 세션의 완료 기한이 지났습니다.'); }
         if(action==='complete' && t<s.started_at+FOCUS) fail(409,'TOO_EARLY','25분이 지난 뒤 완료할 수 있습니다.');
         db.prepare("UPDATE focus_sessions SET status=?,ended_at=? WHERE id=? AND status='IN_PROGRESS'").run(action==='complete'?'COMPLETED':'CANCELLED',t,sid);
+        if(action==='complete') recordReturnFeedback(db,uid,sid,t);
         return sessionJson(getSession(uid,sid),t);
       });
       if(result instanceof ApiError) throw result;
