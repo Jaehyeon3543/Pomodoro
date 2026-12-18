@@ -32,7 +32,7 @@ async function load() {
 watch(() => [month.value, props.revision], load, { immediate: true });
 </script>
 <template>
-  <div class="page-heading"><p class="eyebrow"><AppIcon name="calendar" :size="18" /> 나의 학습 흐름</p><h1>학습 통계</h1><p class="muted">날짜별로 쌓인 집중을 돌아보세요. 완료한 25분 세션만 집계합니다.</p></div>
+  <div class="page-heading"><p class="eyebrow"><AppIcon name="calendar" :size="18" /> 나의 학습 흐름</p><h1>학습 통계</h1><p class="muted">날짜별로 쌓인 집중을 돌아보세요. 완료한 집중 세션만 집계합니다.</p></div>
   <p v-if="error" class="alert" role="alert">{{ error }} <button class="text-button" @click="load">다시 조회</button></p>
   <p v-if="loading" role="status" class="muted">통계를 불러오는 중…</p>
   <template v-else-if="data">
@@ -41,7 +41,7 @@ watch(() => [month.value, props.revision], load, { immediate: true });
       <p class="muted">{{ month }} · 완료 {{ data.period.completedSessionCount }}회 · {{ data.period.focusMinutes }}분 · 활동 {{ data.period.activeDays }}일</p>
       <p v-if="data.period.completedSessionCount === 0" class="info-box">이 달에는 완료 기록이 없어요. 기록이 없는 날도 정상적으로 표시됩니다.</p>
       <div class="daily-chart" role="list" aria-label="날짜별 완료 횟수"><div v-for="day in data.days" :key="day.date" :class="['daily-row', { today: day.date === data.today }]" role="listitem"><span>{{ day.date.slice(5) }} ({{ weekday(day.date) }})</span><meter min="0" :max="maxCount" :value="day.completedSessionCount" :aria-label="`${day.date} 완료 ${day.completedSessionCount}회`">{{ day.completedSessionCount }}</meter><strong>{{ day.completedSessionCount }}회</strong><span class="muted">{{ day.focusMinutes }}분</span></div></div>
-      <p class="muted">취소·만료·진행 중은 제외하며 보관 목표의 완료 기록은 포함합니다. 시간은 완료 횟수 × 25분으로 표시합니다.</p>
+      <p class="muted">취소·만료·진행 중은 제외하며 보관 목표의 완료 기록은 포함합니다. 시간은 각 완료 세션에 저장된 집중 시간의 합계입니다.</p>
     </section>
   </template>
 </template>
