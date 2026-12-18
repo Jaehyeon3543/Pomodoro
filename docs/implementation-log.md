@@ -246,3 +246,7 @@
 ## P1 작업 단위
 
 - P1 history/statistics/return-feedback 경로를 앱에 연결하고 안내 확인 변경은 인증·소유권·CSRF로 보호한다.
+
+## P1 작업 단위
+
+- backend/tests/p1.test.js 핵심4사례 통과 기록을 남겼다. 배포는 Claude 담당으로 이번 작업에서는 수행하지 않는다.
