@@ -1,5 +1,8 @@
 import { fail, ApiError } from './errors.js';
 import { recordReturnFeedback } from './return-feedback.js';
+import { sessionJson as serializeSession } from './session-json.js';
+import { expiresAt, focusMilliseconds } from './timer-policy.js';
+import { createFocus, expireFocus } from './focus-lifecycle.js';
 export const FOCUS = 1500000, EXPIRY = 3300000;
 const iso = n => n == null ? null : new Date(n).toISOString();
 const goalJson = g => ({ id:g.id, title:g.title, status:g.status });
@@ -9,12 +12,8 @@ export function domain(db, now) {
   const latest = gid => db.prepare("SELECT * FROM focus_sessions WHERE goal_id=? AND status='COMPLETED' ORDER BY ended_at DESC,id DESC LIMIT 1").get(gid);
   const note = sid => db.prepare('SELECT content FROM notes WHERE session_id=?').get(sid) || null;
   const active = g => { if(g.status !== 'ACTIVE') fail(409,'STATE_CONFLICT','보관한 목표는 재활성화 후 사용할 수 있습니다.'); };
-  const expire = (uid,t) => db.prepare("UPDATE focus_sessions SET status='EXPIRED', ended_at=started_at+? WHERE user_id=? AND status='IN_PROGRESS' AND started_at+?<=?").run(EXPIRY,uid,EXPIRY,t);
-  const sessionJson = (s,t=now()) => {
-    const expired = s.status==='IN_PROGRESS' && t>=s.started_at+EXPIRY;
-    return { id:s.id, goalId:s.goal_id, status:expired?'EXPIRED':s.status, startedAt:iso(s.started_at), focusDurationSeconds:1500,
-      completionOpensAt:iso(s.started_at+FOCUS), expiresAt:iso(s.started_at+EXPIRY), endedAt:iso(expired?s.started_at+EXPIRY:s.ended_at) };
-  };
+  const expire = (uid,t) => expireFocus(db,uid,t);
+  const sessionJson = (s,t=now()) => serializeSession(s,t);
   const tx = fn => db.transaction(fn).immediate();
   return {
     goals(uid,status) { return db.prepare('SELECT * FROM goals WHERE user_id=? AND (? IS NULL OR status=?) ORDER BY id DESC').all(uid,status??null,status??null).map(goalJson); },
@@ -40,13 +39,8 @@ export function domain(db, now) {
         return action==='delete'?{result:'ARCHIVED',goal:result}:result;
       });
     },
-    start(uid,gid) { return tx(() => {
-      active(getGoal(uid,gid)); const t=now(); expire(uid,t);
-      if(db.prepare("SELECT 1 FROM focus_sessions WHERE user_id=? AND status='IN_PROGRESS'").get(uid)) fail(409,'ACTIVE_SESSION_EXISTS','이미 진행 중인 집중 세션이 있습니다.');
-      const r=db.prepare("INSERT INTO focus_sessions(user_id,goal_id,status,started_at) VALUES (?,?,'IN_PROGRESS',?)").run(uid,gid,t);
-      return sessionJson(getSession(uid,r.lastInsertRowid),t);
-    }); },
-    current(uid) { const t=now(); const s=db.prepare("SELECT * FROM focus_sessions WHERE user_id=? AND status='IN_PROGRESS' AND started_at+?>?").get(uid,EXPIRY,t); return {session:s?sessionJson(s,t):null}; },
+    start(uid,gid) { return tx(() => { const t=now(); return sessionJson(createFocus(db,uid,gid,t),t); }); },
+    current(uid) { const t=now(); const s=db.prepare("SELECT * FROM focus_sessions WHERE user_id=? AND status='IN_PROGRESS' AND started_at+(focus_duration_seconds+1800)*1000>?").get(uid,t); return {session:s?sessionJson(s,t):null}; },
     sessions(uid,gid,limit) { if(gid) getGoal(uid,gid); const t=now(); return db.prepare('SELECT * FROM focus_sessions WHERE user_id=? AND (? IS NULL OR goal_id=?) ORDER BY id DESC LIMIT ?').all(uid,gid??null,gid??null,limit).map(s=>sessionJson(s,t)); },
     session(uid,sid) { return sessionJson(getSession(uid,sid)); },
     finish(uid,sid,action) {
@@ -55,8 +49,8 @@ export function domain(db, now) {
         const s=getSession(uid,sid), t=now();
         if(s.status==='EXPIRED') return new ApiError(409,'SESSION_EXPIRED','집중 세션의 완료 기한이 지났습니다.');
         if(s.status!=='IN_PROGRESS') fail(409,'STATE_CONFLICT','이미 종료된 집중 세션입니다.');
-        if(t>=s.started_at+EXPIRY) { expire(uid,t); return new ApiError(409,'SESSION_EXPIRED','집중 세션의 완료 기한이 지났습니다.'); }
-        if(action==='complete' && t<s.started_at+FOCUS) fail(409,'TOO_EARLY','25분이 지난 뒤 완료할 수 있습니다.');
+        if(t>=expiresAt(s)) { expire(uid,t); return new ApiError(409,'SESSION_EXPIRED','집중 세션의 완료 기한이 지났습니다.'); }
+        if(action==='complete' && t<s.started_at+focusMilliseconds(s)) fail(409,'TOO_EARLY','설정한 집중 시간이 지난 뒤 완료할 수 있습니다.');
         db.prepare("UPDATE focus_sessions SET status=?,ended_at=? WHERE id=? AND status='IN_PROGRESS'").run(action==='complete'?'COMPLETED':'CANCELLED',t,sid);
         if(action==='complete') recordReturnFeedback(db,uid,sid,t);
         return sessionJson(getSession(uid,sid),t);
