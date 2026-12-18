@@ -1044,3 +1044,92 @@ footer span {
     scroll-behavior:auto!important;
   }
 }
+
+/* P1 history, statistics and return feedback */
+.pagination {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 24px 0;
+}
+.page-number {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 8px;
+  border-radius: 12px;
+  color: var(--brand);
+  font-weight: 700;
+}
+.page-number.selected {
+  background: var(--mint) !important;
+  outline: 1px solid var(--selected-line);
+}
+.statistics-panel {
+  padding: 24px;
+  margin-bottom: 20px;
+}
+.statistics-panel > .muted {
+  margin-top: 8px;
+}
+.statistics-panel input[type='month'] {
+  width: auto;
+  margin: 0;
+}
+.statistics-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  margin-top: 24px;
+}
+.statistics-stats dt {
+  font-size: 14px;
+  color: var(--muted);
+}
+.statistics-stats dd {
+  font-family: Manrope, 'Noto Sans KR', sans-serif;
+  color: var(--brand);
+  font-size: 30px;
+  font-weight: 800;
+  margin-top: 8px;
+}
+.statistics-stats small { font-size: 14px; }
+.daily-chart { margin: 20px 0; }
+.daily-row {
+  display: grid;
+  grid-template-columns: 110px minmax(40px, 1fr) 48px 60px;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 8px;
+  border-bottom: 1px solid var(--line);
+  font-size: 14px;
+}
+.daily-row.today { background: var(--mint); border-radius: 8px; }
+.daily-row meter { width: 100%; height: 18px; accent-color: var(--brand); }
+.daily-row meter::-webkit-meter-optimum-value { background: var(--brand); }
+.return-feedback {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 16px;
+  padding: 20px;
+  margin-bottom: 20px;
+  background: var(--selected);
+  border-color: var(--selected-line);
+}
+.return-feedback h2 { margin-bottom: 4px; }
+.return-feedback p { font-size: 14px; }
+@media (max-width: 767px) {
+  .header-inner nav { min-width: 0; max-width: 100%; overflow-x: auto; justify-content: flex-start; }
+  .nav-item { font-size: 12px; padding: 8px; gap: 5px; flex-shrink: 0; }
+  .statistics-panel { padding: 16px; }
+  .statistics-stats { gap: 8px; }
+  .statistics-stats dt { font-size: 12px; }
+  .statistics-stats dd { font-size: 24px; }
+  .daily-row { grid-template-columns: 83px minmax(20px, 1fr) 35px 40px; gap: 6px; font-size: 12px; }
+  .daily-row .muted { font-size: 12px; }
+  .statistics-panel .section-heading > .row { gap: 6px; }
+  .statistics-panel .button { padding: 8px; }
+  .statistics-panel input[type='month'] { max-width: 155px; }
+}
