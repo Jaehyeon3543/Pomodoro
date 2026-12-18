@@ -28,9 +28,9 @@ let requestNumber = 0;
 const names = { IN_PROGRESS: '진행 중', COMPLETED: '완료', CANCELLED: '취소', EXPIRED: '만료' };
 // Non-completed cards explain why they do not count, instead of staying blank.
 const reasons = {
-  IN_PROGRESS: '지금 진행 중인 집중이에요. 25분이 지나면 완료할 수 있어요.',
+  IN_PROGRESS: '지금 진행 중인 집중이에요. 설정한 시간이 지나면 완료할 수 있어요.',
   CANCELLED: '중간에 취소한 집중이에요. 누적 집중 횟수에는 포함되지 않아요.',
-  EXPIRED: '시작 후 55분 안에 완료를 누르지 않아 만료됐어요. 누적 집중 횟수에는 포함되지 않아요.',
+  EXPIRED: '집중 시간 종료 후 30분 안에 완료를 누르지 않아 만료됐어요. 누적 집중 횟수에는 포함되지 않아요.',
 };
 function goalOf(id) { return props.goals.find(g => g.id === id); }
 async function load() {
@@ -60,7 +60,7 @@ watch(() => [props.goalId, props.revision, route.query.page, route.query.sort, r
   <p v-if="loading" class="muted" role="status">학습 기록을 불러오는 중…</p>
   <div v-else-if="items.length" class="history-grid">
     <article v-for="s in items" :key="s.id" class="panel history-card">
-      <div class="row"><GoalTile :id="s.goalId" /><div class="grow min-width"><h2 class="wrap">{{ goalOf(s.goalId)?.title }}</h2><p class="muted">{{ s.status === 'COMPLETED' ? formatTime(s.endedAt) : `${formatTime(s.startedAt)} 시작` }}</p></div><span class="badge">{{ names[s.status] }}</span></div>
+      <div class="row"><GoalTile :id="s.goalId" /><div class="grow min-width"><h2 class="wrap">{{ goalOf(s.goalId)?.title }}</h2><p class="muted">{{ s.status === 'COMPLETED' ? formatTime(s.endedAt) : `${formatTime(s.startedAt)} 시작` }} · {{ (s.focusDurationSeconds || 1500) / 60 }}분 집중</p></div><span class="badge">{{ names[s.status] }}</span></div>
       <p v-if="reasons[s.status]" class="muted status-reason">{{ reasons[s.status] }}</p>
       <div v-if="s.status === 'COMPLETED'" class="note-box"><strong>다음에 할 일</strong><p class="wrap">{{ s.note?.content || '작성된 메모 없음' }}</p></div>
       <button v-if="s.status === 'COMPLETED' && contexts[s.goalId]?.latestCompletedSession?.id === s.id && goalOf(s.goalId)?.status === 'ACTIVE'" class="text-button" :disabled="busy" @click="$emit('note', { id: s.id, completedAt: s.endedAt, note: s.note })"><AppIcon name="edit" :size="16" />메모 {{ s.note ? '수정' : '작성' }}</button>
