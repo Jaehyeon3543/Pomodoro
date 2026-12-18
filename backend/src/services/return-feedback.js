@@ -11,7 +11,7 @@ export function pendingFeedback(db, uid) {
     JOIN focus_sessions s ON s.id=f.session_id JOIN goals g ON g.id=s.goal_id
     WHERE f.user_id=? AND f.acknowledged_at IS NULL ORDER BY f.session_id DESC LIMIT 1`).get(uid);
   return { feedback: row ? { sessionId: row.session_id, gapDays: row.gap_days, goalTitle: row.title,
-    completedAt: new Date(row.created_at).toISOString(), message: '다시 이어온 25분, 잘 마쳤어요. 나의 속도로 학습을 이어가세요.' } : null };
+    completedAt: new Date(row.created_at).toISOString(), message: '다시 이어온 집중, 잘 마쳤어요. 나의 속도로 학습을 이어가세요.' } : null };
 }
 export function acknowledgeFeedback(db, uid, sid, time) {
   if (!db.prepare('SELECT 1 FROM return_feedback WHERE session_id=? AND user_id=?').get(sid, uid)) fail(404, 'NOT_FOUND', '안내를 찾을 수 없습니다.');
