@@ -58,6 +58,8 @@ try {
   await page.getByRole('button', { name: '메모 저장', exact: true }).click();
   await page.getByRole('dialog').waitFor({ state: 'hidden' });
   await page.getByText('다음에는 이진 탐색 트리 삭제 연산 구현하기', { exact: true }).waitFor();
+  await page.getByRole('button', { name: '휴식 종료', exact: true }).click();
+  await page.getByRole('button', { name: '집중 시작', exact: true }).waitFor();
   await page.screenshot({ path: 'artifacts/dashboard-desktop.png', fullPage: true });
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
   // A newer goal without history must not hide the last studied goal on return.
@@ -138,7 +140,7 @@ try {
   // Reopened after the completion deadline: announce the expiry once.
   time += 56 * 60000;
   await page.reload();
-  await page.getByRole('status').filter({ hasText: /55분 안에 완료하지 않아 만료됐어요/ }).waitFor();
+  await page.getByRole('status').filter({ hasText: /집중 시간 종료 후 30분 안에 완료하지 않아 만료됐어요/ }).waitFor();
   await page.reload();
   await page.getByRole('button', { name: '집중 시작', exact: true }).waitFor();
   await page.waitForTimeout(500);

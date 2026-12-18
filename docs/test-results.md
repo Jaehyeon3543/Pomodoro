@@ -239,3 +239,11 @@ npm 최초 조회는 샌드박스 DNS EAI_AGAIN으로 실패했고, 승인된 �
 - `node --test --test-isolation=none backend/tests/timer-migration.test.js`: 기존 v2 계정/메모/복귀/인증/진행·만료 기록과 ID를 보존하며 v5/FK/진행 중 유일성을 검증. 첫 테스트에서는 세션 시간 직접 수정의 예외 기대가 실패하여, 시간 스냅샷 불변 트리거를 보강한 뒤 통과.
 - `npm test`: 최종 55개 통과. 이전 실행은 위 불변 트리거 보강 전 54/55였고 수정 후 전체 재실행 통과.
 - `npm run build -w frontend -- --logLevel error`: 종료0. 현재 새 화면 흐름 검증은 추가 진행 중.
+
+## 사용자 설정·휴식 Chromium 최종 확인
+
+- `CHROMIUM_PATH=/home/wogus3543/.cache/ms-playwright/chromium-1148/chrome-linux/chrome node scripts/timer-browser-smoke.mjs`: 종료0, PASS. 사용자 정보·프리셋15/25/40/50·직접1분·저장/재조회·진행 중 길이 고정·메모 저장/생략 후 휴식·새로고침 복원·휴식 후15분 이어가기·종료·집중 시간 합계 확인. 390px 모바일 가로 넘침 없고 JS 오류 없음.
+- 같은 CHROMIUM_PATH의 `npm run test:browser`: 종료0, PASS. 기존 UX1~5·뒤로가기·복원 유지. 메모 후 새로 추가된 휴식 종료 단계와 가변 만료 안내문만 반영.
+- 같은 CHROMIUM_PATH의 `node scripts/p1-browser-smoke.mjs`: 종료0, PASS. 최신4개·페이지/상태/정렬·모바일 통계·3일 복귀 안내 유지.
+- 위 두 기존 회귀 스크립트의 제한된 샌드박스 실행은 HTTP listen EPERM으로 실패했다. 로컬 임시 서버 실행 권한을 적용한 재실행에서 모두 통과했다.
+- 실제 스피커·OS 알림, Safari/Firefox/실기기, 최신 이미지 Docker 빌드·JCloud 배포는 미실행. 운영 DB·배포 환경을 변경하지 않았다.
