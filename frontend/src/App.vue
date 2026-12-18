@@ -3,6 +3,8 @@ import { ref, computed, watch, nextTick, onMounted, onBeforeUnmount } from 'vue'
 import { useRoute, useRouter } from 'vue-router';
 import AuthView from './views/AuthView.vue';
 import HistoryView from './views/HistoryView.vue';
+import StatisticsView from './views/StatisticsView.vue';
+import ReturnFeedback from './components/ReturnFeedback.vue';
 import BrandMark from './components/BrandMark.vue';
 import AppIcon from './components/AppIcon.vue';
 import AppButton from './components/AppButton.vue';
@@ -27,13 +29,15 @@ const tab = computed({
 });
 const historyGoal = computed({
   get: () => typeof route.query.goalId === 'string' && /^[1-9]\d*$/.test(route.query.goalId) && Number.isSafeInteger(Number(route.query.goalId)) ? Number(route.query.goalId) : '',
-  set: goalId => router.push({ name: 'history', query: goalId ? { goalId: String(goalId) } : {} }),
+  set: goalId => { const query = { ...route.query, goalId: goalId ? String(goalId) : undefined }; delete query.page; return router.push({ name: 'history', query }); },
 });
 const revision = ref(0);
 const modal = ref(null), formText = ref(''), modalError = ref(''), now = ref(serverNow());
 const heading = ref(null);
+const returnFeedback = ref(null);
 let ticker, poller, lastExpiredId, refreshTicket = 0;
 const activeGoals = computed(() => goals.value.filter(g => g.status === 'ACTIVE'));
+const dashboardGoals = computed(() => [...activeGoals.value].sort((a, b) => b.id - a.id).slice(0, 4));
 const archivedGoals = computed(() => goals.value.filter(g => g.status === 'ARCHIVED'));
 const currentGoal = computed(() => goals.value.find(g => g.id === (session.value?.goalId || selectedId.value)) || activeGoals.value[0]);
 const currentContext = computed(() => contexts.value[currentGoal.value?.id]);
@@ -56,7 +60,7 @@ watch(() => session.value ? `${session.value.id}:${focusPhase.value}` : '', (nex
   const id = session.value?.id;
   if (id && next === `${id}:ready` && prev === `${id}:running`) alertReady(currentGoal.value?.title, formatClock(session.value.expiresAt));
 });
-const nav = [{ view: 'home', icon: 'grid', label: '대시보드' }, { view: 'goals', icon: 'target', label: '학습 목표' }, { view: 'history', icon: 'history', label: '학습 기록' }];
+const nav = [{ view: 'home', icon: 'grid', label: '대시보드' }, { view: 'goals', icon: 'target', label: '학습 목표' }, { view: 'history', icon: 'history', label: '학습 기록' }, { view: 'statistics', icon: 'calendar', label: '학습 통계' }];
 
 // Remembers that this browser was signed in, so a later 401 on open can be
 // explained as an expired login rather than shown as a blank login form.
@@ -67,7 +71,7 @@ function handleError(e) {
   error.value = e.message;
   if (e.status === 401) {
     rememberSignedIn(false);
-    user.value = null; session.value = null; goals.value = []; contexts.value = {}; summary.value = null; selectedId.value = null; modal.value = null; refreshTicket++;
+    user.value = null; session.value = null; goals.value = []; contexts.value = {}; summary.value = null; selectedId.value = null; returnFeedback.value = null; modal.value = null; refreshTicket++;
   }
 }
 // Return default: the ACTIVE goal studied most recently, so its next-step note is shown first.
@@ -79,9 +83,10 @@ function lastStudiedGoal(list, ctx) {
 async function refresh() {
   const ticket = ++refreshTicket;
   const previous = session.value;
-  const [newGoals, newSummary, current] = await Promise.all([api('/goals'), api('/summary'), api('/focus-sessions/current')]);
+  const [newGoals, newSummary, current, pending] = await Promise.all([api('/goals'), api('/summary'), api('/focus-sessions/current'), api('/return-feedback').catch(() => null)]);
   const entries = await Promise.all(newGoals.map(async g => [g.id, await api(`/goals/${g.id}/context`)]));
   if (ticket !== refreshTicket || !user.value) return;
+  if (pending) returnFeedback.value = pending.feedback;
   goals.value = newGoals; summary.value = newSummary; contexts.value = Object.fromEntries(entries); session.value = current.session;
   if (!newGoals.some(g => g.id === selectedId.value && g.status === 'ACTIVE')) selectedId.value = lastStudiedGoal(newGoals, contexts.value)?.id || null;
   if (current.session) selectedId.value = current.session.goalId;
@@ -202,7 +207,11 @@ function saveNote(remove = false) {
   const id = modal.value.record.id;
   perform(() => api(`/focus-sessions/${id}/note`, { method: 'PUT', body: { content } }), content.trim() ? '다음에 할 일을 저장했습니다.' : '메모를 삭제했습니다.', () => { modal.value = null; });
 }
-function logout() { perform(() => api('/auth/logout', { method: 'POST' }), '', () => { rememberSignedIn(false); user.value = null; goals.value = []; session.value = null; contexts.value = {}; summary.value = null; selectedId.value = null; modal.value = null; }); }
+function acknowledgeReturn() {
+  const id = returnFeedback.value?.sessionId;
+  if (id) perform(() => api(`/return-feedback/${id}/acknowledge`, { method: 'POST' }), '', () => { returnFeedback.value = null; });
+}
+function logout() { perform(() => api('/auth/logout', { method: 'POST' }), '', () => { rememberSignedIn(false); user.value = null; goals.value = []; session.value = null; contexts.value = {}; summary.value = null; selectedId.value = null; returnFeedback.value = null; modal.value = null; }); }
 function onVisibility() { if (!document.hidden) resync(); }
 onMounted(async () => {
   try { user.value = await api('/auth/me'); rememberSignedIn(true); await refresh(); await announceMissedExpiry(); }
@@ -232,12 +241,14 @@ onBeforeUnmount(() => { clearInterval(ticker); clearInterval(poller); document.r
     <main id="main" ref="heading" class="workspace" tabindex="-1">
       <div v-if="error" role="alert" class="alert row spread wrap-row"><span>{{ error }}</span><button class="text-button" :disabled="busy" @click="perform(refresh, '최신 상태를 확인했습니다.')">상태 다시 조회</button></div>
       <p v-if="notice" role="status" class="notice">{{ notice }}</p>
+      <ReturnFeedback :feedback="returnFeedback" :busy="busy" @acknowledge="acknowledgeReturn" />
       <template v-if="view === 'home'">
         <section class="hero"><img class="desk-art" :src="deskArt" alt="" width="420" height="165" /><div class="hero-copy"><span class="date-chip"><AppIcon name="calendar" :size="15" />{{ formatDay(now) }}</span><h1>{{ user.username }}님, 다시 이어서 시작해요.</h1><p>지난 학습을 가볍게 돌아보고, 나만의 속도로 25분을 채워보세요.</p></div></section>
         <div class="dashboard-grid">
           <section class="panel goal-list"><div class="section-heading"><h2><AppIcon name="target" /> 학습 목표</h2><button class="add-button" :disabled="busy" @click="open({ type: 'goal' })"><AppIcon name="plus" :size="16" />추가</button></div><p class="muted">{{ session ? '집중하는 동안 목표는 바꿀 수 없어요.' : '집중할 목표를 선택해 주세요.' }}</p>
-            <div v-if="activeGoals.length" class="goal-stack"><GoalCard v-for="g in activeGoals" :key="g.id" :goal="g" :context="contexts[g.id]" compact :selected="currentGoal?.id === g.id" :locked="busy || !!session && session.goalId !== g.id" @select="select" @manage="manage" /></div>
+            <div v-if="activeGoals.length" class="goal-stack"><GoalCard v-for="g in dashboardGoals" :key="g.id" :goal="g" :context="contexts[g.id]" compact :selected="currentGoal?.id === g.id" :locked="busy || !!session && session.goalId !== g.id" @select="select" @manage="manage" /></div>
             <EmptyState v-else icon="target" title="아직 학습 목표가 없어요" copy="집중하고 싶은 과목이나 주제를 추가해 보세요." />
+            <button v-if="activeGoals.length > 4" class="text-button wide" @click="go('goals')">더보기 · 전체 {{ activeGoals.length }}개 <AppIcon name="arrow" :size="16" /></button>
             <button class="archive-link" @click="go('goals', { status: 'ARCHIVED' })"><AppIcon name="archive" :size="17" />보관된 목표 <span class="count">{{ archivedGoals.length }}</span><AppIcon name="chevron" :size="16" /></button>
           </section>
           <FocusTimer class="dashboard-timer" :goal="currentGoal" :session="session" :now="now" :busy="busy" @start="start" @cancel="open({ type: 'cancel' })" @complete="finish('complete')" @expand="go('focus')" />
@@ -251,6 +262,7 @@ onBeforeUnmount(() => { clearInterval(ticker); clearInterval(poller); document.r
         <div v-if="(tab === 'ACTIVE' ? activeGoals : archivedGoals).length" class="goals-grid"><GoalCard v-for="g in (tab === 'ACTIVE' ? activeGoals : archivedGoals)" :key="g.id" :goal="g" :context="contexts[g.id]" :selected="currentGoal?.id === g.id" :locked="busy || g.status === 'ACTIVE' && !!session && session.goalId !== g.id" @select="g => select(g, true)" @manage="manage" @history="showHistory" /></div>
         <section v-else class="panel"><EmptyState :icon="tab === 'ACTIVE' ? 'target' : 'archive'" :title="tab === 'ACTIVE' ? '활성 목표가 없어요' : '보관된 목표가 없어요'" copy="필요할 때 나만의 속도로 학습을 이어가세요." /></section>
       </template>
+      <StatisticsView v-else-if="view === 'statistics'" :revision="revision" @error="handleError" />
       <HistoryView v-else-if="view === 'history'" :goals="goals" :contexts="contexts" :goal-id="historyGoal" :revision="revision" :busy="busy" @filter="historyGoal = $event" @note="record => open({ type: 'note', record })" @error="handleError" />
       <div v-else class="focus-page"><button class="text-button back-link" @click="go('home')"><AppIcon name="arrow" :size="17" />대시보드로 돌아가기</button><h1 class="sr-only">집중 화면</h1><FocusTimer full :goal="currentGoal" :session="session" :now="now" :busy="busy" @start="start" @cancel="open({ type: 'cancel' })" @complete="finish('complete')" /></div>
       <footer><p>이음 <span>·</span> 나의 속도로 이어가는 학습</p></footer>
