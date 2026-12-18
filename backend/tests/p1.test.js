@@ -7,6 +7,7 @@ import { tmpdir } from 'node:os';
 import Database from 'better-sqlite3';
 import { readFileSync } from 'node:fs';
 import { setup } from './helpers.js';
+import { SCHEMA_VERSION } from '../src/db/migrate.js';
 import { openDatabase } from '../src/db/index.js';
 import { kstDate, weekStart } from '../src/services/calendar.js';
 async function learner(t) {
@@ -24,7 +25,7 @@ test('P1 migration upgrades v1 without removing domain or authentication data', 
     old.prepare('INSERT INTO users VALUES (?,?,?,?)').run(1, 'migration', 'hash', 1);
     old.prepare('INSERT INTO auth_sessions VALUES (?,?,?,?)').run('sid', '{}', 1, 100); old.close();
     const db = openDatabase(filename);
-    try { assert.equal(db.pragma('user_version', { simple: true }), 2); assert.equal(db.prepare('SELECT count(*) n FROM users').get().n, 1); assert.equal(db.prepare('SELECT count(*) n FROM auth_sessions').get().n, 1); }
+    try { assert.equal(db.pragma('user_version', { simple: true }), SCHEMA_VERSION); assert.equal(db.prepare('SELECT count(*) n FROM users').get().n, 1); assert.equal(db.prepare('SELECT count(*) n FROM auth_sessions').get().n, 1); }
     finally { db.close(); }
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });

@@ -232,3 +232,10 @@ npm 최초 조회는 샌드박스 DNS EAI_AGAIN으로 실패했고, 승인된 �
 
 - `CHROMIUM_PATH=/home/wogus3543/.cache/ms-playwright/chromium-1148/chrome-linux/chrome npm run test:browser`: 통과. Claude UX1~5 및 메뉴 뒤로가기·깊은 경로·집중 복원 단계를 유지했다. 기록 화면 select가3개로 늘어 목표 선택자만 명시하도록 기존 스크립트를 최소 수정했다.
 - 최신 파일은 서버 배포하지 않았고 기존 제품DB를 변경하지 않았다. v2 마이그레이션은 테스트용 v1 DB에서 계정/인증 행 보존을 확인했다.
+
+## 사용자 설정·휴식·가변 시간 백엔드 검증
+
+- `node --test --test-isolation=none backend/tests/timer-settings.test.js`: 3개 통과. 설정 범위·세션 시간 고정·완료 경계·통계 합산·휴식 재조회·중복 시작/이어가기·조기 이어가기 거절·종료·실효 만료 확인.
+- `node --test --test-isolation=none backend/tests/timer-migration.test.js`: 기존 v2 계정/메모/복귀/인증/진행·만료 기록과 ID를 보존하며 v5/FK/진행 중 유일성을 검증. 첫 테스트에서는 세션 시간 직접 수정의 예외 기대가 실패하여, 시간 스냅샷 불변 트리거를 보강한 뒤 통과.
+- `npm test`: 최종 55개 통과. 이전 실행은 위 불변 트리거 보강 전 54/55였고 수정 후 전체 재실행 통과.
+- `npm run build -w frontend -- --logLevel error`: 종료0. 현재 새 화면 흐름 검증은 추가 진행 중.
