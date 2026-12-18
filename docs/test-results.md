@@ -220,3 +220,15 @@ npm 최초 조회는 샌드박스 DNS EAI_AGAIN으로 실패했고, 승인된 �
 ## P1 백엔드 핵심 검증 (2026-12-18)
 
 - `node --test --test-isolation=none backend/tests/p1.test.js`: 4개 통과. v1→v2 기존 계정/인증 데이터 보존, 10개 페이지/정렬/실효 만료 필터/소유권, KST 날짜 경계/월요일 주간/빈 날짜/보관 완료 집계, 첫 완료·2일 제외 및 3일 복귀·중복 완료 방지·CSRF/확인 상태 저장.
+
+## P1 화면 확인 중간 결과
+
+- `npm run build -w frontend -- --logLevel error`: 통과.
+- `npm test`: 전체 **51개 통과**, 기존 HTTP 배포 테스트 포함.
+- `CHROMIUM_PATH=/home/wogus3543/.cache/ms-playwright/chromium-1148/chrome-linux/chrome node scripts/p1-browser-smoke.mjs`: 최종 통과. 최초 시도는 로그인 후 목표 로딩 대기 부족으로, 두 번째는 상태 select의 접근성 이름 매칭으로 실패했다. 로딩 대기와 명확한 aria-label을 적용 후 통과.
+- Chromium에서 최신4개/전체7개 더보기, 목록 밖 최근 학습 목표 유지, 25개 기록의 10/10/5페이지, 상태/정렬/재접속, 월별 통계 모바일 가로 넘침 없음, 3일 복귀 후 확인/새로고침 중복 없음 확인. 제품 DB·서버 배포는 건드리지 않았다.
+
+## P0 UX 회귀 확인 (P1 변경 후)
+
+- `CHROMIUM_PATH=/home/wogus3543/.cache/ms-playwright/chromium-1148/chrome-linux/chrome npm run test:browser`: 통과. Claude UX1~5 및 메뉴 뒤로가기·깊은 경로·집중 복원 단계를 유지했다. 기록 화면 select가3개로 늘어 목표 선택자만 명시하도록 기존 스크립트를 최소 수정했다.
+- 최신 파일은 서버 배포하지 않았고 기존 제품DB를 변경하지 않았다. v2 마이그레이션은 테스트용 v1 DB에서 계정/인증 행 보존을 확인했다.

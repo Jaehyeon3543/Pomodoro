@@ -112,11 +112,11 @@ try {
   await page.getByText('보관된 목표가 없어요', { exact: true }).waitFor();
   await page.goto(base + '/history?goalId=3');
   await page.getByRole('heading', { name: '학습 기록', exact: true }).waitFor();
-  assert.equal(await page.locator('select').inputValue(), '3');
+  assert.equal(await page.locator('.history-filter select').first().inputValue(), '3');
   await page.getByText('다음에는 이진 탐색 트리 삭제 연산 구현하기', { exact: true }).waitFor();
   await page.reload();
   await page.getByRole('heading', { name: '학습 기록', exact: true }).waitFor();
-  assert.equal(await page.locator('select').inputValue(), '3');
+  assert.equal(await page.locator('.history-filter select').first().inputValue(), '3');
   await page.getByRole('button', { name: '로그아웃', exact: true }).click();
   await page.goto(base + '/focus');
   await page.getByLabel('사용자 아이디').waitFor();
