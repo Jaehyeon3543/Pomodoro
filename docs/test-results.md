@@ -210,3 +210,9 @@ npm 최초 조회는 샌드박스 DNS EAI_AGAIN으로 실패했고, 승인된 �
 - `npm run test:browser`: PASS (UX-1~5 회귀 유지).
 - 정리: 이 점검에서 만든 compose 프로젝트, 네트워크, 볼륨 `pomodoro-httpcheck_app-data`, 이미지 `pomodoro-httpcheck-app`만 삭제했다.
 - 미검증: 실제 JCloud 외부 접속, 실제 25분 대기 후 완료, HTTP에서 소리와 Notification이 실제로 출력되는지.
+
+## 사용자 설명서 확인 (2026-12-18)
+
+- docs/user-guide.md를 현재 프론트엔드 소스와 대조하여 회원가입·타이머·메모·기록·목표 관리 문구를 확인했다.
+- Python 문서 점검: Markdown 코드 펜스 짝, 주요 안내(8~128자/55분/메모 생략/HTTP 주소·제한/뒤로가기) 포함 확인, PASS.
+- `git diff --check`: 통과. 문서만 추가하여 앱 빌드/자동화/외부 접속 검증은 재실행하지 않았다.

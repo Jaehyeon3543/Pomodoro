@@ -203,3 +203,10 @@
 - 변경하지 않음: API 21개, DB, 비밀번호·소유권·시간·메모 규칙, Vue 화면(UX-1~5), 기본 compose.yaml, Dockerfile.
 - docs/jcloud-deployment.md를 HTTP 우선 절차로 갱신했고 README 환경변수·Docker 절에 반영했다.
 - 아직 하지 않음: JCloud 서버 변경, GitHub push. 사용자 승인 대기.
+
+## 일반 사용자용 설명서 (2026-12-18)
+
+- docs/user-guide.md를 신규 작성했다. 실제 AuthView/App/FocusTimer/ReturnContext/HistoryView/focus-alert 화면·동작을 확인하여 버튼 이름과 사용자 흐름을 반영했다.
+- 가입 자동 로그인, 최근 목표 선택, 목표 관리, 명시적 완료 25~55분 경계, 알림 조건, 메모 최신성, 상태별 기록, KST, 재접속/오류 대응을 사용자 언어로 설명했다.
+- 배포 안내의 HTTP 주소를 접속 링크로 넣고 암호화/알림 제한을 명시했다. 개발 명령·실제 계정 비밀번호는 포함하지 않았다. 서비스 외부 재접속 검증을 새로 실행한 것은 아니다.
+- docs/report/와 다른 작성자의 파일은 수정하지 않았다.
