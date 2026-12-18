@@ -1,0 +1,5 @@
+.break-timer { background:radial-gradient(ellipse at 50% 45%,#faf7ee 0%,white 72%); }
+.break-timer .timer-actions { display:grid;gap:8px; }
+.break-status { display:flex;align-items:center;gap:10px;width:100%;min-height:48px;border:1px solid var(--note-line)!important;border-radius:12px;background:var(--note)!important;color:var(--note-ink);text-align:left;padding:12px 16px;margin-bottom:16px;font-weight:600; }
+.break-status span { flex:1; }
+.break-dial .dial-goal { color:var(--note-ink); }

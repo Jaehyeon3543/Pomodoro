@@ -1,0 +1,21 @@
+.user-trigger { display:flex;align-items:center;gap:8px;min-width:0;min-height:44px;border-radius:12px;padding:4px; }
+.user-trigger:hover { background:var(--mint)!important; }
+.user-trigger strong { max-width:130px; }
+.profile-details { display:grid;gap:16px; }
+.profile-details div { border-bottom:1px solid var(--line);padding-bottom:12px; }
+.profile-details dt { color:var(--muted);font-size:13px;margin-bottom:5px; }
+.profile-details dd { font-size:15px;font-weight:600;overflow-wrap:anywhere; }
+.focus-presets,.alarm-settings { border:1px solid var(--line);border-radius:12px;padding:14px;margin:0;min-width:0; }
+.focus-presets legend,.alarm-settings legend { font-size:14px;font-weight:700;padding:0 4px; }
+.preset-options { display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px; }
+.preset-options button { border:1px solid var(--line)!important;border-radius:10px;min-height:44px;font-weight:700;padding:8px; }
+.preset-options button.selected { background:var(--mint)!important;border-color:var(--brand)!important;color:var(--brand); }
+.focus-presets .muted { margin-top:8px;font-size:12px; }
+.duration-setting .row input { margin-top:6px; }
+.duration-setting .row { gap:10px; }
+.alarm-settings { display:grid;gap:14px; }
+.alarm-settings .alarm-switch { display:flex;align-items:center;gap:8px; }
+.alarm-settings input[type='checkbox'] { width:20px;min-height:20px;height:20px;margin:0;accent-color:var(--brand); }
+.alarm-settings input[type='range'] { min-height:32px;padding:0;accent-color:var(--brand); }
+.alarm-settings .muted { font-size:12px; }
+@media(max-width:767px){.user-trigger strong{max-width:88px}.preset-options{gap:6px}.preset-options button{padding:6px}}
